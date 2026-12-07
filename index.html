@@ -52,7 +52,7 @@ input{font:700 20px "Arial Narrow",system-ui,sans-serif;text-align:center;paddin
 .r-mythic{border-color:#ff8a38;box-shadow:inset 0 0 0 1px rgba(255,138,56,.22)}
 .r-legendary{border-color:#ffd34f;box-shadow:inset 0 0 0 1px rgba(255,211,79,.28),0 0 16px rgba(255,190,45,.1)}
 .weapon-preview{display:block;width:100%;height:auto;aspect-ratio:300/76;border-radius:8px;background:linear-gradient(135deg,#09111a,#243342);margin-bottom:8px}
-.skin-desc{font-size:11px;line-height:1.25;color:#aebdca;min-height:28px;margin:4px 0}
+.skin-desc{font-size:11px;line-height:1.3;color:#c0ccd6;min-height:34px;margin:5px 0}.it{border-width:1.5px}.it .weapon-preview{box-shadow:inset 0 0 18px rgba(0,0,0,.35),0 3px 12px rgba(0,0,0,.25)}
 #plist div{background:#141e29;margin:4px 0;padding:8px 14px;border-radius:8px;font-size:18px;min-width:240px;font-weight:700}
 #code{font-size:54px;font-weight:800;letter-spacing:8px}
 .st{color:#ffb4a8;min-height:20px;font-size:15px}
@@ -109,7 +109,7 @@ html,body{height:100dvh}
     <p>Phone: left thumb moves, right thumb aims. FIRE, RELOAD, AIM, JUMP, CROUCH and SWAP are on the right.<br>Computer: WASD, mouse, click to shoot. Kills earn 10 coins, a match win earns 50.</p>
   </div>
   <div class="scr" id="m-maps" style="max-width:780px"><h2>Choose a map</h2><div id="mapcards"></div><button class="btn" id="b-mback">Back</button></div>
-  <div class="scr" id="m-shop" style="max-width:900px"><h2>ARENA ARMORY</h2><p>Choose a weapon finish. Higher rarities feature increasingly elaborate patterns and effects.</p><p>Coins: <b id="c2">0</b> &nbsp; | &nbsp; COMMON · RARE · EPIC · MYTHIC · LEGENDARY</p><div id="items"></div><button class="btn" id="b-sback">Back</button></div>
+  <div class="scr" id="m-shop" style="max-width:900px"><h2>ARENA ARMORY</h2><p>Choose a premium finish for your weapons. Every skin applies across all four weapon types; higher rarities feature richer materials, engraving, layered camouflage and visual effects.</p><p>Coins: <b id="c2">0</b> &nbsp; | &nbsp; COMMON · RARE · EPIC · MYTHIC · LEGENDARY</p><div id="items"></div><button class="btn" id="b-sback">Back</button></div>
   <div class="scr" id="m-lobby"><p>Room code. Share it with friends.</p><div id="code">----</div><div id="plist"></div>
     <div class="row" id="lmap"></div><p id="lhint"></p><button class="btn pri" id="b-start">Start match</button><button class="btn" id="b-leave">Leave room</button><div class="st" id="st2"></div></div>
   <div class="scr" id="m-end"><h2 id="et"></h2><div id="plist2"></div><p id="ec"></p><button class="btn pri" id="b-cont">Continue</button></div>
@@ -142,7 +142,16 @@ const SKINS=[
  {n:"Solar Ascension",tier:"MYTHIC",rarity:"mythic",c:0xff7138,e:0xff3b12,p:1500,m:.85,pattern:"solar",desc:"Radiant molten-metal gradients and energy veins."},
  {n:"Frost Nova",tier:"MYTHIC",rarity:"mythic",c:0x6ce8ff,e:0x168dff,p:1650,m:.75,pattern:"frost",desc:"Crystalline ice facets with cold blue glow."},
  {n:"Royal Dominion",tier:"LEGENDARY",rarity:"legendary",c:0xffd34f,e:0x9d5d0a,p:2400,m:1,pattern:"ornate",desc:"Gold filigree, engraved panels and royal insignia."},
- {n:"Dragon Relic",tier:"LEGENDARY",rarity:"legendary",c:0xd52d36,e:0xff9b18,p:2800,m:.95,pattern:"dragon",desc:"Scale armor, ember veins and ornate dragon motifs."}
+ {n:"Dragon Relic",tier:"LEGENDARY",rarity:"legendary",c:0xd52d36,e:0xff9b18,p:2800,m:.95,pattern:"dragon",desc:"Scale armor, ember veins and ornate dragon motifs."},
+ // New premium finishes inspired by engraved gold metalwork and layered crimson camouflage.
+ {n:"Aureate Sovereign",tier:"LEGENDARY",rarity:"legendary",c:0xe8b94b,e:0xffe7a0,p:3600,m:1,pattern:"goldfiligree",desc:"Mirror-polished gold plating, fine scroll engraving, inset medallions and dark titanium hardware."},
+ {n:"Blood Oath",tier:"LEGENDARY",rarity:"legendary",c:0x9d1424,e:0xffc04a,p:3900,m:.96,pattern:"bloodcamo",desc:"Layered crimson, black and burnished-gold warpaint with engraved metallic borders."},
+ {n:"Imperial Damascus",tier:"MYTHIC",rarity:"mythic",c:0xb9a7a0,e:0xf0d4ad,p:2350,m:1,pattern:"damascus",desc:"Wavy Damascus-steel grain, polished bevels and warm gold inlay."},
+ {n:"Obsidian Serpent",tier:"MYTHIC",rarity:"mythic",c:0x171b24,e:0x55e6a1,p:2200,m:.92,pattern:"obsidian",desc:"Gloss-black ceramic armor with emerald serpent scales and luminous seams."},
+ {n:"Crimson Royale",tier:"EPIC",rarity:"epic",c:0x7f1425,e:0xe8b64b,p:1450,m:.9,pattern:"crimsonroyale",desc:"Deep red lacquer, gold pinstriping and ornate receiver panels."},
+ {n:"Tigerstrike Elite",tier:"EPIC",rarity:"epic",c:0xd47b27,e:0x202020,p:1325,m:.78,pattern:"tiger",desc:"High-contrast tiger striping over layered ceramic and carbon panels."},
+ {n:"Arctic Hexguard",tier:"RARE",rarity:"rare",c:0xc7e5ed,e:0x4b8fae,p:850,m:.62,pattern:"arctichex",desc:"Frosted arctic camouflage, hex-cell panels and cold steel hardware."},
+ {n:"Urban Spectre",tier:"RARE",rarity:"rare",c:0x596675,e:0xb3c2d0,p:700,m:.68,pattern:"urbanhex",desc:"Graphite urban digital camo with layered slate panels and precision markings."}
 ];
 const SV={coins:0,own:[0],eq:0,name:"",sens:5,vol:.8,mus:.35,q:touchDev?1:2,inst:0};
 try{Object.assign(SV,JSON.parse(localStorage.getItem("as_save")||"{}"))}catch(e){}
@@ -165,17 +174,54 @@ sun.shadow.mapSize.set(touchDev?1024:2048,touchDev?1024:2048);Object.assign(sun.
 function ctex(sz,fn,rx,ry){const c=document.createElement("canvas");c.width=c.height=sz;fn(c.getContext("2d"),sz);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx||1,ry||1);t.anisotropy=4;return t}
 const noise=(g,s,n,a)=>{for(let i=0;i<n;i++){g.fillStyle="rgba(0,0,0,"+Math.random()*a+")";g.fillRect(Math.random()*s,Math.random()*s,2,2)}};
 const skinTextureCache={};
-function skinTexture(sk){if(!sk||sk.pattern==="solid")return null;if(skinTextureCache[sk.n])return skinTextureCache[sk.n];
- const c=document.createElement("canvas");c.width=c.height=256;const g=c.getContext("2d"),base="#"+hex(sk.c),dark="#10151b",accent="#"+hex(sk.e||sk.c),p=sk.pattern;
- g.fillStyle=base;g.fillRect(0,0,256,256);
- if(p==="stripe"||p==="sand"||p==="gold"){g.save();g.rotate(-.55);g.fillStyle=p==="gold"?"rgba(255,235,150,.5)":"rgba(8,12,18,.42)";for(let x=-256;x<512;x+=p==="gold"?38:54)g.fillRect(x,0,p==="gold"?8:22,420);g.restore()}
- if(p==="digital"||p==="sand"){for(let i=0;i<170;i++){g.fillStyle=["rgba(12,20,28,.48)","rgba(255,255,255,.22)","rgba(60,75,80,.3)"][i%3];g.fillRect(Math.random()*256,Math.random()*256,5+Math.random()*20,4+Math.random()*15)}}
- if(p==="hex"||p==="scale"||p==="dragon"){g.strokeStyle=p==="dragon"?"rgba(255,190,70,.55)":"rgba(5,12,20,.42)";g.lineWidth=2;for(let y=-16;y<280;y+=24)for(let x=-16;x<280;x+=28){g.beginPath();for(let j=0;j<6;j++){const a=Math.PI/3*j;const xx=x+(j%2?14:0)+12*Math.cos(a),yy=y+12*Math.sin(a);j?g.lineTo(xx,yy):g.moveTo(xx,yy)}g.closePath();g.stroke()}}
- if(p==="circuit"||p==="carbon"){g.strokeStyle=p==="circuit"?accent:"rgba(210,225,235,.25)";g.lineWidth=p==="circuit"?3:5;for(let i=0;i<16;i++){let x=Math.random()*256,y=Math.random()*256;g.beginPath();g.moveTo(x,y);g.lineTo(x+30,y);g.lineTo(x+30,y+18);g.lineTo(x+65,y+18);g.stroke();if(p==="circuit"){g.fillStyle=accent;g.beginPath();g.arc(x+65,y+18,3,0,7);g.fill()}}}
- if(p==="flame"||p==="solar"||p==="frost"){for(let i=0;i<22;i++){const x=Math.random()*256,y=Math.random()*256;g.strokeStyle=p==="frost"?"rgba(210,250,255,.65)":accent;g.lineWidth=2+Math.random()*4;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x-18,y-20,x+Math.random()*35,y-55);g.stroke()}}
- if(p==="ornate"||p==="dragon"||p==="gold"){g.strokeStyle=p==="gold"?"rgba(255,245,190,.8)":"rgba(255,220,120,.85)";g.lineWidth=3;for(let x=16;x<256;x+=48){g.beginPath();g.moveTo(x,8);g.bezierCurveTo(x+28,55,x-24,90,x+8,128);g.bezierCurveTo(x+36,165,x-18,205,x+10,248);g.stroke();g.beginPath();g.arc(x+8,128,10,0,Math.PI*2);g.stroke()}g.strokeRect(8,8,240,240)}
- const gr=g.createLinearGradient(0,0,256,256);gr.addColorStop(0,"rgba(255,255,255,.2)");gr.addColorStop(.5,"rgba(0,0,0,0)");gr.addColorStop(1,"rgba(0,0,0,.28)");g.fillStyle=gr;g.fillRect(0,0,256,256);noise(g,256,900,.18);
- const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;skinTextureCache[sk.n]=t;return t;
+function skinTexture(sk){
+ if(!sk||sk.pattern==="solid")return null;
+ if(skinTextureCache[sk.n])return skinTextureCache[sk.n];
+ const c=document.createElement("canvas");c.width=512;c.height=512;
+ const g=c.getContext("2d"),p=sk.pattern,base="#"+hex(sk.c),accent="#"+hex(sk.e||sk.c);
+ let seed=0;for(let i=0;i<sk.n.length;i++)seed=(seed*31+sk.n.charCodeAt(i))>>>0;
+ const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ const mix=(a,b,t)=>{const A=[a.slice(1,3),a.slice(3,5),a.slice(5,7)].map(x=>parseInt(x,16)),B=[b.slice(1,3),b.slice(3,5),b.slice(5,7)].map(x=>parseInt(x,16));return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+ const dark=mix(base,"#080c12",.72),light=mix(base,"#ffffff",.32),gold="#e9c46a";
+ const bg=g.createLinearGradient(0,0,512,512);bg.addColorStop(0,light);bg.addColorStop(.24,base);bg.addColorStop(.68,dark);bg.addColorStop(1,base);g.fillStyle=bg;g.fillRect(0,0,512,512);
+ // Fine brushed-metal grain and subtle panel segmentation.
+ g.save();g.globalAlpha=.22;for(let i=0;i<950;i++){const y=rnd()*512;g.strokeStyle=rnd()>.5?"#ffffff":"#000000";g.lineWidth=.4+rnd()*1.2;g.beginPath();g.moveTo(0,y);g.lineTo(512,y+(rnd()-.5)*5);g.stroke()}g.restore();
+ if(["digital","sand","urbanhex","arctichex","bloodcamo"].includes(p)){
+   const palette=p==="bloodcamo"?["#120d12","#64101d","#b51f2c","#e2a94c","#29232a"]:p==="arctichex"?["#e7f5f7","#a8cbd5","#5c8292","#263a49"]:p==="sand"?["#c8a779","#80684b","#e0c99d","#30302a"]:[dark,base,light,accent];
+   for(let i=0;i<(p==="bloodcamo"?115:220);i++){g.save();g.translate(rnd()*512,rnd()*512);g.rotate((rnd()-.5)*2.8);g.fillStyle=palette[Math.floor(rnd()*palette.length)];g.globalAlpha=.42+rnd()*.42;const w=8+rnd()*(p==="bloodcamo"?70:34),h=5+rnd()*24;g.beginPath();g.moveTo(-w/2,-h/2);g.lineTo(w*.22,-h*.7);g.lineTo(w/2,-h*.12);g.lineTo(w*.18,h/2);g.lineTo(-w/2,h*.28);g.closePath();g.fill();g.restore()}
+ }
+ if(["stripe","tiger","bloodcamo"].includes(p)){
+   g.save();g.translate(256,256);g.rotate(-.58);for(let i=-12;i<14;i++){g.fillStyle=p==="bloodcamo"?(i%3===0?"#d5a34b":i%2?"#120d12":"#6d1020"):i%2?dark:accent;g.globalAlpha=p==="bloodcamo"?.72:.62;g.beginPath();g.moveTo(i*52,-390);g.lineTo(i*52+18,-390);g.lineTo(i*52+85,390);g.lineTo(i*52+48,390);g.closePath();g.fill()}g.restore();
+ }
+ if(["hex","scale","dragon","obsidian","arctichex","urbanhex"].includes(p)){
+   const size=p==="obsidian"||p==="dragon"?25:19;g.lineWidth=p==="dragon"?3:1.6;g.strokeStyle=p==="obsidian"?"rgba(75,255,177,.7)":p==="dragon"?"rgba(255,190,80,.85)":"rgba(5,14,22,.55)";
+   for(let y=-size;y<540;y+=size*1.5)for(let x=-size;x<540;x+=size*1.72){const xx=x+((Math.floor(y/(size*1.5))%2)*size*.86);g.beginPath();for(let j=0;j<6;j++){const a=Math.PI/3*j;const X=xx+size*.9*Math.cos(a),Y=y+size*.9*Math.sin(a);j?g.lineTo(X,Y):g.moveTo(X,Y)}g.closePath();g.stroke();if(p==="dragon"||p==="obsidian"){g.fillStyle=p==="dragon"?"rgba(255,190,80,.11)":"rgba(20,255,160,.08)";g.fill()}}
+ }
+ if(["circuit","carbon"].includes(p)){
+   g.strokeStyle=p==="circuit"?accent:"rgba(220,235,245,.34)";g.lineWidth=p==="circuit"?4:7;
+   for(let i=0;i<42;i++){let x=rnd()*512,y=rnd()*512;g.beginPath();g.moveTo(x,y);g.lineTo(x+30+rnd()*70,y);g.lineTo(x+30+rnd()*70,y+18+rnd()*45);g.lineTo(x+90+rnd()*100,y+18+rnd()*45);g.stroke();if(p==="circuit"){g.fillStyle=accent;g.beginPath();g.arc(x+90,y+18,5,0,Math.PI*2);g.fill()}}
+ }
+ if(["gold","ornate","dragon","goldfiligree","crimsonroyale","damascus"].includes(p)){
+   if(p==="damascus"){
+     for(let i=0;i<38;i++){const y=i*15;g.beginPath();g.moveTo(0,y);for(let x=0;x<=512;x+=16)g.lineTo(x,y+Math.sin(x/23+i*.8)*9+Math.sin(x/8+i)*2);g.strokeStyle=i%2?"rgba(255,238,224,.36)":"rgba(28,25,29,.48)";g.lineWidth=3;g.stroke()}
+   } else {
+     const stroke=p==="goldfiligree"?"rgba(255,231,158,.95)":"rgba(255,218,125,.82)";g.strokeStyle=stroke;g.lineWidth=p==="goldfiligree"?3.2:2;
+     for(let x=18;x<512;x+=58){g.beginPath();g.moveTo(x,8);g.bezierCurveTo(x+38,75,x-35,118,x+8,190);g.bezierCurveTo(x+48,255,x-34,325,x+8,500);g.stroke();for(let y=70;y<470;y+=100){g.beginPath();g.arc(x+8,y,13,0,Math.PI*2);g.stroke();g.beginPath();g.arc(x+8,y,5,0,Math.PI*2);g.stroke()}}
+     g.strokeRect(10,10,492,492);g.strokeRect(17,17,478,478);
+     for(let x=28;x<500;x+=46){g.beginPath();g.moveTo(x,22);g.lineTo(x+9,31);g.lineTo(x,40);g.lineTo(x-9,31);g.closePath();g.stroke()}
+   }
+ }
+ if(["flame","solar","frost"].includes(p)){
+   for(let i=0;i<75;i++){const x=rnd()*512,y=rnd()*512;g.strokeStyle=p==="frost"?"rgba(220,250,255,.78)":accent;g.globalAlpha=.35+rnd()*.55;g.lineWidth=2+rnd()*6;g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x-35,y-45,x+48,y-75,x+rnd()*35,y-130);g.stroke()}g.globalAlpha=1;
+ }
+ if(p==="goldfiligree"||p==="crimsonroyale"||p==="bloodcamo"){
+   // Decorative inlaid medallions and engraved borders.
+   for(let y=64;y<512;y+=128){for(let x=64;x<512;x+=128){g.strokeStyle="rgba(255,224,145,.95)";g.lineWidth=3;g.beginPath();g.arc(x,y,22,0,Math.PI*2);g.stroke();g.beginPath();g.moveTo(x-14,y);g.quadraticCurveTo(x,y-25,x+14,y);g.quadraticCurveTo(x,y+25,x-14,y);g.stroke();g.fillStyle="rgba(255,220,140,.7)";g.beginPath();g.arc(x,y,4,0,Math.PI*2);g.fill()}}
+ }
+ // Edge highlights, engraved micro-lines, panel seams and rivets finish every premium texture.
+ g.globalAlpha=.6;g.strokeStyle="rgba(255,255,255,.36)";g.lineWidth=2;g.strokeRect(5,5,502,502);g.globalAlpha=1;
+ for(let i=0;i<1100;i++){g.fillStyle=rnd()>.5?"rgba(255,255,255,.10)":"rgba(0,0,0,.12)";g.fillRect(rnd()*512,rnd()*512,1+rnd()*2,1+rnd()*2)}
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;skinTextureCache[sk.n]=t;return t;
 }
 const skyM=new THREE.MeshBasicMaterial({fog:false,side:THREE.BackSide});const sky=new THREE.Mesh(new THREE.SphereGeometry(240,24,12),skyM);scene.add(sky);scene.add(sun.target);
 function skyTex(a,b,cl){return ctex(256,(g,s)=>{const gr=g.createLinearGradient(0,0,0,s);gr.addColorStop(0,a);gr.addColorStop(.46,b);gr.addColorStop(.5,"#c9d0d6");gr.addColorStop(.52,"#7d868e");gr.addColorStop(1,"#5d656c");g.fillStyle=gr;g.fillRect(0,0,s,s);
@@ -323,13 +369,21 @@ function mkGun(k,lite){const g=new THREE.Group(),A=lite?mPoly():accMat,M=mMetal(
  q(Cy(.025,.035,10),M,0,.035,tip+.045,HP);
  if(k===0||k===1||k===3){q(Bx(.055,.012,.18),S_,0,-.12,.19);for(let i=0;i<5;i++)q(Bx(.058,.009,.012),M,0,-.13,.12+i*.032)}
  if(k===0||k===3){q(Bx(.075,.045,.12),M,0,.13,-.12);q(Bx(.045,.012,.09),mGlass(),0,.158,-.12)}
- g.userData.tip=tip;return g}
+ // Universal premium receiver detailing: raised side plates, bevel strips, pins and engraved-style inlays.
+ const skinParts=[];for(const side of [-1,1]){
+   const plate=new THREE.Mesh(Bx(.003,.032,.19),new THREE.MeshStandardMaterial({color:0xc59b43,metalness:.92,roughness:.24,emissive:0x000000}));plate.position.set(side*.027,.035,-.045);g.add(plate);skinParts.push(plate);
+   for(let j=0;j<3;j++){const line=new THREE.Mesh(Bx(.002,.002,.145-j*.018),new THREE.MeshStandardMaterial({color:0xf0d58b,metalness:.95,roughness:.2}));line.position.set(side*.029,.044-j*.009,-.045);g.add(line);skinParts.push(line)}
+   for(const z of [-.115,.025]){const pin=new THREE.Mesh(Cy(.006,.004,10),new THREE.MeshStandardMaterial({color:0xb8c0c8,metalness:.95,roughness:.2}));pin.position.set(side*.03,.035,z);pin.rotation.z=Math.PI/2;g.add(pin);skinParts.push(pin)}
+ }
+ g.userData.skinParts=skinParts;g.userData.tip=tip;return g}
 function mkHands(){const h=new THREE.Group(),SL=sm(0x3d4630),GLv=sm(0x15161a,.7),rh=new THREE.Group(),lh=new THREE.Group();h.add(rh,lh);
  const limb=(a,b,r,m,par)=>{const d=new THREE.Vector3().subVectors(b,a),L=d.length(),c=new THREE.Mesh(new THREE.CylinderGeometry(r*.9,r,L,8),m);c.position.copy(a).addScaledVector(d,.5);c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());par.add(c)};
  const rp=new THREE.Vector3(0,-.1,.075),lp=new THREE.Vector3(0,-.055,-.3);limb(rp,new THREE.Vector3(.1,-.34,.42),.03,SL,rh);limb(lp,new THREE.Vector3(-.12,-.3,.1),.03,SL,lh);
  const g1=new THREE.Mesh(new THREE.SphereGeometry(.036,10,8),GLv);g1.position.copy(rp);rh.add(g1);const g2=new THREE.Mesh(new THREE.SphereGeometry(.036,10,8),GLv);g2.position.copy(lp);lh.add(g2);return{h,rh,lh}}
 let gun=null,flash=null,flashL=null,tip=-.6;
-function applySkin(){const sk=SKINS[clamp(SV.eq|0,0,SKINS.length-1)]||SKINS[0];SV.eq=clamp(SV.eq|0,0,SKINS.length-1);accMat.color.setHex(SV.eq?0xffffff:ACC0[P.w]);accMat.map=SV.eq?skinTexture(sk):null;accMat.metalness=SV.eq?sk.m:.5;accMat.emissive.setHex(SV.eq&&sk.e?sk.e:0);accMat.emissiveIntensity=sk.rarity==="legendary"?0.38:sk.rarity==="mythic"?0.24:.08;accMat.needsUpdate=true}
+function applySkin(){const sk=SKINS[clamp(SV.eq|0,0,SKINS.length-1)]||SKINS[0];SV.eq=clamp(SV.eq|0,0,SKINS.length-1);accMat.color.setHex(SV.eq?0xffffff:ACC0[P.w]);accMat.map=SV.eq?skinTexture(sk):null;accMat.metalness=SV.eq?sk.m:.5;accMat.roughness=sk.rarity==="legendary"?.2:sk.rarity==="mythic"?.27:sk.rarity==="epic"?.34:.48;accMat.emissive.setHex(SV.eq&&sk.e?sk.e:0);accMat.emissiveIntensity=sk.rarity==="legendary"?0.5:sk.rarity==="mythic"?0.32:sk.rarity==="epic"?.16:.05;accMat.needsUpdate=true;
+ if(gun&&gun.userData.skinParts){const gold=sk.rarity==="legendary"||["gold","goldfiligree","damascus","crimsonroyale","bloodcamo"].includes(sk.pattern);gun.userData.skinParts.forEach((o,i)=>{o.material.color.setHex(i%3===0?(sk.e||sk.c):gold?0xe5c16b:0x9aa8b5);o.material.emissive.setHex(sk.e||0);o.material.emissiveIntensity=sk.rarity==="legendary"?.16:sk.rarity==="mythic"?.1:0})}
+}
 function setGun(k){if(gun)cam.remove(gun);gun=mkGun(k);const hs=mkHands();gun.add(hs.h);gun.userData.lh=hs.lh;applySkin();tip=gun.userData.tip;gun.position.set(.19,-.2,-.46);cam.add(gun);
  flash=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:0xffd36b}));flash.position.set(0,.03,tip-.04);flash.visible=false;gun.add(flash);
  flashL=new THREE.PointLight(0xffc060,0,9);flashL.position.set(0,.05,tip-.2);gun.add(flashL)}
@@ -454,16 +508,46 @@ function begin(mode,idx,map){S.mode=mode;S.k=S.d=0;S.t=0;S.over=false;S.paused=f
 
 // ---- menus
 const scr=id=>{document.querySelectorAll(".scr").forEach(e=>e.classList.toggle("on",e.id===id));$("menu").style.display="flex";$("ctl").style.display="none";$("b-pause").style.display="none";S.on=false;S.paused=false;if(document.pointerLockElement)document.exitPointerLock()};
-function drawWeaponPreview(cv,sk){const g=cv.getContext("2d"),w=cv.width,h=cv.height;g.clearRect(0,0,w,h);const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,"#101b27");gr.addColorStop(1,"#293a49");g.fillStyle=gr;g.fillRect(0,0,w,h);
- const x=18,y=29;g.save();g.translate(x,y);g.fillStyle="#090d12";g.fillRect(12,14,54,12);g.fillRect(56,6,94,19);g.fillRect(144,11,76,8);g.fillRect(213,13,24,5);g.fillRect(73,24,22,22);g.fillRect(111,25,18,26);g.fillRect(36,17,20,13);
- const metal=g.createLinearGradient(0,0,0,30);metal.addColorStop(0,"#aeb8c0");metal.addColorStop(.35,"#48535d");metal.addColorStop(1,"#111820");g.fillStyle=metal;g.fillRect(12,12,54,10);g.fillRect(56,5,94,17);g.fillRect(144,10,76,6);g.fillRect(213,12,24,3);g.fillStyle="#0a0e13";g.fillRect(78,22,12,23);g.fillRect(114,22,13,27);g.fillRect(34,8,19,5);g.fillRect(92,0,28,6);g.fillRect(96,1,20,3);
- const pat=g.createLinearGradient(0,5,145,24);pat.addColorStop(0,"#"+hex(sk.c));pat.addColorStop(1,"#"+hex(sk.e||sk.c));g.fillStyle=pat;g.fillRect(57,6,90,15);g.fillRect(13,13,49,8);g.fillRect(79,23,9,20);
- g.save();g.beginPath();g.rect(56,5,92,18);g.clip();g.strokeStyle=sk.rarity==="legendary"?"rgba(255,235,160,.95)":"rgba(255,255,255,.35)";g.lineWidth=2;
- if(["digital","sand"].includes(sk.pattern)){for(let i=0;i<26;i++){g.fillStyle=i%2?"rgba(5,10,16,.35)":"rgba(255,255,255,.25)";g.fillRect(56+Math.random()*92,5+Math.random()*18,5+Math.random()*8,3+Math.random()*5)}}
- else if(["ornate","dragon","gold"].includes(sk.pattern)){for(let i=0;i<5;i++){g.beginPath();g.arc(64+i*18,14,6,0,Math.PI*2);g.stroke()}g.strokeRect(59,8,84,12)}
- else{for(let i=0;i<8;i++){g.beginPath();g.moveTo(58+i*12,6);g.lineTo(65+i*12,21);g.stroke()}}
- g.restore();g.fillStyle="#c5cbd0";g.fillRect(92,0,28,3);g.fillRect(99,-3,14,4);g.fillStyle="#6c7882";for(let i=0;i<5;i++)g.fillRect(150+i*3,9,1,7);g.restore();
- if(sk.e){g.globalAlpha=.35;g.fillStyle="#"+hex(sk.e);g.fillRect(56,5,92,18);g.globalAlpha=1}g.fillStyle="rgba(255,255,255,.12)";g.fillRect(12,55,225,1);g.fillStyle="#aab8c4";g.font="10px Arial";g.fillText("ARENA ARMORY  /  FINISH PREVIEW",14,68)}
+function drawWeaponPreview(cv,sk){
+ const g=cv.getContext("2d"),w=cv.width,h=cv.height;g.clearRect(0,0,w,h);
+ const bg=g.createLinearGradient(0,0,w,h);bg.addColorStop(0,"#070c13");bg.addColorStop(.48,"#1c2a39");bg.addColorStop(1,"#080d14");g.fillStyle=bg;g.fillRect(0,0,w,h);
+ let seed=0;for(let i=0;i<sk.n.length;i++)seed=(seed*31+sk.n.charCodeAt(i))>>>0;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ const c="#"+hex(sk.c),e="#"+hex(sk.e||sk.c),dark="#111820",gold="#f5d98a";
+ // Subtle armory display lights and technical grid.
+ g.strokeStyle="rgba(150,190,220,.09)";g.lineWidth=1;for(let x=0;x<w;x+=15){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}for(let y=0;y<h;y+=15){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
+ const metal=g.createLinearGradient(0,10,0,58);metal.addColorStop(0,"#e2e8ec");metal.addColorStop(.18,"#7d8992");metal.addColorStop(.48,"#252f38");metal.addColorStop(.78,"#0b1118");metal.addColorStop(1,"#6c7780");
+ // Shadow and silhouette: stock, receiver, handguard, barrel, muzzle, magazine and grip.
+ g.save();g.translate(0,1);g.fillStyle="rgba(0,0,0,.65)";g.fillRect(13,31,55,14);g.fillRect(55,20,93,23);g.fillRect(144,27,91,8);g.fillRect(78,37,15,30);g.fillRect(111,37,16,27);g.restore();
+ g.fillStyle=metal;g.fillRect(13,27,49,12);g.fillRect(56,18,92,21);g.fillRect(145,25,84,6);g.fillRect(224,26,17,4);g.fillRect(78,35,12,28);g.fillRect(111,35,13,25);g.fillRect(30,23,25,5);
+ // Skin color panels and texture patterns across the receiver and handguard.
+ const pat=g.createLinearGradient(56,18,145,40);pat.addColorStop(0,c);pat.addColorStop(.55,e);pat.addColorStop(1,c);g.fillStyle=pat;g.fillRect(58,20,88,16);g.fillRect(15,29,44,7);g.fillRect(79,38,9,22);
+ g.save();g.beginPath();g.rect(56,18,92,21);g.clip();
+ if(["gold","ornate","goldfiligree","damascus","crimsonroyale","bloodcamo"].includes(sk.pattern)){
+   g.fillStyle=sk.pattern==="bloodcamo"?"#701522":sk.pattern==="crimsonroyale"?"#6d1020":"#b88b32";g.globalAlpha=.35;g.fillRect(56,18,92,21);g.globalAlpha=1;
+   for(let x=60;x<148;x+=13){g.strokeStyle=gold;g.lineWidth=1.1;g.beginPath();g.moveTo(x,19);g.bezierCurveTo(x+9,25,x-8,31,x+3,38);g.stroke();g.beginPath();g.arc(x+2,28,3,0,Math.PI*2);g.stroke()}
+   g.strokeStyle="rgba(255,231,160,.95)";g.strokeRect(58,20,88,17);
+ }else if(["digital","sand","urbanhex","arctichex","bloodcamo"].includes(sk.pattern)){
+   const pal=sk.pattern==="bloodcamo"?["#151016","#a51c2d","#e2b04f"]:[dark,c,e,"#c6d3dc"];
+   for(let i=0;i<55;i++){g.fillStyle=pal[i%pal.length];g.globalAlpha=.55;const x=56+rnd()*92,y=18+rnd()*21;g.fillRect(x,y,3+rnd()*12,2+rnd()*7)}g.globalAlpha=1;
+ }else if(["hex","scale","dragon","obsidian","arctichex"].includes(sk.pattern)){
+   g.strokeStyle=e;g.lineWidth=1;for(let x=59;x<150;x+=10)for(let y=20;y<40;y+=8){g.beginPath();g.moveTo(x,y);g.lineTo(x+4,y-3);g.lineTo(x+8,y);g.lineTo(x+8,y+4);g.lineTo(x+4,y+7);g.lineTo(x,y+4);g.closePath();g.stroke()}
+ }else if(["stripe","tiger","flame","solar","frost"].includes(sk.pattern)){
+   for(let x=48;x<160;x+=13){g.strokeStyle=x%2?e:c;g.lineWidth=3;g.beginPath();g.moveTo(x,17);g.lineTo(x+15,41);g.stroke()}
+ }else{for(let i=0;i<12;i++){g.strokeStyle=e;g.globalAlpha=.6;g.beginPath();g.moveTo(58+i*8,20);g.lineTo(70+i*8,38);g.stroke()}g.globalAlpha=1}
+ g.restore();
+ // Rails, optic, sights, magazine grooves, trigger and grip texture.
+ g.fillStyle="#090e14";g.fillRect(67,14,64,4);g.fillRect(91,10,26,5);g.fillRect(99,7,11,4);g.fillRect(101,5,7,3);g.fillRect(226,24,9,8);
+ g.fillStyle="#aeb9c1";for(let x=69;x<130;x+=6)g.fillRect(x,14,2,4);g.fillRect(92,8,24,2);
+ g.fillStyle="#0a0f15";g.fillRect(81,40,8,20);g.fillRect(113,39,9,19);for(let y=42;y<59;y+=4){g.fillStyle="#68747d";g.fillRect(80,y,10,1);g.fillRect(113,y,10,1)}
+ g.strokeStyle="#aab5bd";g.lineWidth=1;g.beginPath();g.arc(99,36,7,0,Math.PI);g.stroke();
+ // Side bolts, bevels, muzzle ports and premium metal highlights.
+ g.fillStyle=gold;for(const x of [63,72,137,145]){g.beginPath();g.arc(x,29,1.6,0,Math.PI*2);g.fill()}
+ g.fillStyle="#dbe2e7";g.fillRect(146,24,2,8);g.fillRect(228,25,2,6);g.fillRect(235,25,2,6);g.fillRect(239,25,2,6);
+ g.strokeStyle="rgba(255,255,255,.65)";g.lineWidth=1;g.beginPath();g.moveTo(58,19);g.lineTo(145,19);g.moveTo(15,28);g.lineTo(59,28);g.stroke();
+ if(sk.rarity==="mythic"||sk.rarity==="legendary"){g.save();g.shadowColor=e;g.shadowBlur=8;g.strokeStyle=e;g.lineWidth=1.2;g.beginPath();g.moveTo(59,40);g.lineTo(145,40);g.stroke();g.restore()}
+ g.fillStyle="rgba(255,255,255,.13)";g.fillRect(12,69,226,1);g.fillStyle="#d7e1e9";g.font="bold 9px Arial";g.fillText("ARENA ARMORY  /  UNIVERSAL WEAPON FINISH",14,64);
+ g.fillStyle=sk.rarity==="legendary"?"#ffd76b":sk.rarity==="mythic"?"#ff9b54":sk.rarity==="epic"?"#bd91ff":sk.rarity==="rare"?"#6ebdff":"#b8c3cc";g.font="bold 9px Arial";g.textAlign="right";g.fillText(sk.tier,286,10);g.textAlign="left";
+}
 function shop(){SV.own=Array.isArray(SV.own)?SV.own:[0];if(!SV.own.includes(0))SV.own.unshift(0);$("c2").textContent=SV.coins;const el=$("items");el.innerHTML="";SKINS.forEach((s,i)=>{const own=SV.own.includes(i),d=document.createElement("div");d.className="it r-"+s.rarity;
  const sw=document.createElement("div");sw.className="sw";sw.style.background="linear-gradient(90deg,#"+hex(s.c)+",#"+hex(s.e||s.c)+")";d.appendChild(sw);
  const cv=document.createElement("canvas");cv.className="weapon-preview";cv.width=300;cv.height=76;drawWeaponPreview(cv,s);d.appendChild(cv);
