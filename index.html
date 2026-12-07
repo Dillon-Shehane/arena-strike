@@ -127,7 +127,7 @@ const earn=n=>{SV.coins+=n;persist();$("c1").textContent=SV.coins};
 
 // ---- renderer, lights, sky
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,touchDev?1.5:2));
-R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.08;R.physicallyCorrectLights=true;R.sortObjects=true;
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(R.domElement);
 const scene=new THREE.Scene(),FOG=0xbcd3e4;scene.fog=new THREE.Fog(FOG,28,95);
 const cam=new THREE.PerspectiveCamera(75,1,.1,260);cam.rotation.order="YXZ";scene.add(cam);
@@ -144,7 +144,7 @@ function skyTex(a,b,cl){return ctex(256,(g,s)=>{const gr=g.createLinearGradient(
  for(let i=0;i<16;i++){const x=Math.random()*s,y=s*(.1+Math.random()*.3),r=14+Math.random()*28,rg=g.createRadialGradient(x,y,2,x,y,r);rg.addColorStop(0,"rgba(255,255,255,"+cl+")");rg.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=rg;g.fillRect(x-r,y-r,r*2,r*2)}})}
 
 // ---- world: textures and builders
-let W=60,boxes=[],solids=[],spawns=[],worldObjs=[],worldTex=[],MAP=null,selMap=1,curMapI=1;
+let W=60,boxes=[],solids=[],spawns=[],worldObjs=[],worldTex=[],MAP=null,selMap=1,curMapI=1,buildingLevels=[],stairRuns=[];
 const mat=(c,m)=>new THREE.MeshStandardMaterial({color:c,roughness:.8,metalness:m||.2});
 const add=m=>{scene.add(m);worldObjs.push(m);return m};
 const TC={},tex=(k,sz,fn)=>TC[k]||(TC[k]=ctex(sz,fn)),hx=n=>"#"+hex(n);
@@ -162,21 +162,42 @@ function blk(t,x,z,w,d,h,c){let base,met=.1,rou=.8,rx=1,ry=1,tr=false;
  else if(t==="f"){base=texFence();tr=true;rx=Math.max(w,d)/1.5;ry=h/1.5}else if(t==="x"){base=texWall();rx=Math.max(w,d)/6}
  else{base=texConc();rx=Math.max(w,d)/4;ry=h/3.2}
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({map:cl(base,rx,ry),roughness:rou,metalness:met,transparent:tr,alphaTest:tr?.5:0,side:tr?THREE.DoubleSide:THREE.FrontSide}));
- m.position.set(x,h/2,z);m.castShadow=!tr;m.receiveShadow=true;add(m);solids.push(m);boxes.push({a:x-w/2,b:x+w/2,c:z-d/2,d:z+d/2,x,z,e:t==="x"})}
-function room(x,z,w,d,door){const t=.7,h=3.4,dw=3.4;
- const hs=(sx,sz,dr)=>{if(!dr)return blk("b",sx,sz,w,t,h);const l=(w-dw)/2;blk("b",sx-(dw+l)/2,sz,l,t,h);blk("b",sx+(dw+l)/2,sz,l,t,h)};
- const vs=(sx,sz,dr)=>{if(!dr)return blk("b",sx,sz,t,d,h);const l=(d-dw)/2;blk("b",sx,sz-(dw+l)/2,t,l,h);blk("b",sx,sz+(dw+l)/2,t,l,h)};
- hs(x,z-d/2,door==="n");hs(x,z+d/2,door==="s");vs(x-w/2,z,door==="w");vs(x+w/2,z,door==="e");
- const r=add(new THREE.Mesh(new THREE.BoxGeometry(w+.6,.4,d+.6),mat(0x555c63)));r.position.set(x,h+.2,z);r.castShadow=r.receiveShadow=true}
+ m.position.set(x,h/2,z);m.castShadow=!tr;m.receiveShadow=true;add(m);solids.push(m);boxes.push({a:x-w/2,b:x+w/2,c:z-d/2,d:z+d/2,x,z,e:t==="x",bottom:0,top:h})}
+function room(x,z,w,d,door){
+ // Two-storey walkable combat building. Ground and upper walls are real collidable meshes;
+ // the external ramp is a continuous walkable route to the upper floor.
+ const wall=.38,fh=3.15,doorW=Math.min(2.0,w*.34),doorD=Math.min(2.0,d*.34);
+ const part=(cx,cy,cz,bw,bh,bd,color=0x777d80)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,bd),new THREE.MeshStandardMaterial({color,roughness:.88,metalness:.04}));m.position.set(cx,cy,cz);m.castShadow=m.receiveShadow=true;add(m);solids.push(m);boxes.push({a:cx-bw/2,b:cx+bw/2,c:cz-bd/2,d:cz+bd/2,x:cx,z:cz,e:false,bottom:cy-bh/2,top:cy+bh/2});return m};
+ const wallX=(zz,level,opening)=>{const yy=level*fh+fh/2,side=opening?doorW:0;if(!opening){part(x,yy,zz,w,fh,wall);return}const seg=(w-side)/2;part(x-(side+seg)/2,yy,zz,seg,fh,wall);part(x+(side+seg)/2,yy,zz,seg,fh,wall);part(x,yy+1.15,zz,side,.7,wall)};
+ const wallZ=(xx,level,opening)=>{const yy=level*fh+fh/2,side=opening?doorD:0;if(!opening){part(xx,yy,z,wall,fh,d);return}const seg=(d-side)/2;part(xx,yy,z-(side+seg)/2,wall,fh,seg);part(xx,yy,z+(side+seg)/2,wall,fh,seg);part(xx,yy+1.15,z,wall,.7,side)};
+ // ground-floor entrance follows the map's door direction; upper right side opens to the stair landing
+ wallX(z-d/2,0,door==="n");wallX(z+d/2,0,door==="s");wallZ(x-w/2,0,door==="w");wallZ(x+w/2,0,door==="e");
+ // upper storey, with an opening on its east side for the stair landing
+ wallX(z-d/2,1,false);wallX(z+d/2,1,false);wallZ(x-w/2,1,false);wallZ(x+w/2,1,true);
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(w-.15,.22,d-.15),new THREE.MeshStandardMaterial({color:0x777b7d,roughness:.92}));floor.position.set(x,fh,z);floor.receiveShadow=true;add(floor);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.25,.28,d+.25),new THREE.MeshStandardMaterial({color:0x42484d,roughness:.86}));roof.position.set(x,fh*2,z);roof.castShadow=roof.receiveShadow=true;add(roof);
+ // interior structural columns and subtle window-like dark panels on the upper facade
+ for(const dx of [-w*.32,w*.32]){part(x+dx,fh*.5,z-d/2-.02,.12,fh,.12,0x555b60);part(x+dx,fh*1.5,z-d/2-.02,.12,fh,.12,0x555b60)}
+ const stairW=1.65,run=Math.max(4.2,Math.min(5.5,fh*1.65)),sx=x+w/2+run/2,sz=z;
+ const ramp=new THREE.Mesh(new THREE.BoxGeometry(run,.18,stairW),new THREE.MeshStandardMaterial({color:0x686e73,roughness:.82}));ramp.position.set(sx,fh/2,sz);ramp.rotation.z=-Math.atan2(fh,run);ramp.castShadow=ramp.receiveShadow=true;add(ramp);
+ // visible tread strips and handrails follow the incline
+ for(let i=0;i<10;i++){const t=(i+.5)/10,xx=x+w/2+run*(1-t),yy=fh*t;const tread=new THREE.Mesh(new THREE.BoxGeometry(.34,.07,stairW+.12),new THREE.MeshStandardMaterial({color:i%2?0x777d80:0x555c62,roughness:.8}));tread.position.set(xx,yy,sz);add(tread)}
+ for(const side of [-1,1]){const rail=new THREE.Mesh(new THREE.BoxGeometry(run,.09,.09),new THREE.MeshStandardMaterial({color:0x343a40,metalness:.65,roughness:.4}));rail.position.set(sx,fh/2+.58,sz+side*(stairW/2));rail.rotation.z=-Math.atan2(fh,run);add(rail)}
+ stairRuns.push({x0:x+w/2,x1:x+w/2+run,z0:sz-stairW/2-.18,z1:sz+stairW/2+.18,high:fh});
+ buildingLevels.push({a:x-w/2+.25,b:x+w/2-.25,c:z-d/2+.25,d:z+d/2-.25,y:fh});
+ // floor dressing: crates and low cover are placed clear of the entrance and stair door
+ const cabinet=new THREE.Mesh(new THREE.BoxGeometry(.75,1.25,.48),new THREE.MeshStandardMaterial({color:0x4b5359,roughness:.75}));cabinet.position.set(x-w*.22,.63,z-d*.18);cabinet.castShadow=cabinet.receiveShadow=true;add(cabinet);boxes.push({a: cabinet.position.x-.375,b:cabinet.position.x+.375,c:cabinet.position.z-.24,d:cabinet.position.z+.24,x:cabinet.position.x,z:cabinet.position.z,bottom:0,top:1.25,e:false});solids.push(cabinet);
+}
 function tower(x,z,w,d,h){blk("b",x,z,w,d,h);const p=add(new THREE.Mesh(new THREE.BoxGeometry(w+3,.4,d+3),mat(0x4a4f55)));p.position.set(x,h,z);p.castShadow=true;const c=add(new THREE.Mesh(new THREE.BoxGeometry(w+1.5,1.6,d+1.5),mat(0x5b6a4a)));c.position.set(x,h+1.2,z);c.castShadow=true}
 function barrel(x,z,h,c){const m=add(new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,h,12),mat(c,.5)));m.position.set(x,h/2,z);m.castShadow=m.receiveShadow=true;solids.push(m);boxes.push({a:x-.5,b:x+.5,c:z-.5,d:z+.5,x,z,e:false})}
 function road(x,z,w,d){const m=add(new THREE.Mesh(new THREE.PlaneGeometry(Math.max(w,d),Math.min(w,d)),new THREE.MeshStandardMaterial({map:cl(texRoad(),Math.max(w,d)/8,1),roughness:.95})));m.rotation.x=-Math.PI/2;if(d>w)m.rotation.z=Math.PI/2;m.position.set(x,.03,z);m.receiveShadow=true}
-function clearWorld(){worldObjs.forEach(o=>{scene.remove(o);if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});worldObjs=[];worldTex.forEach(t=>t.dispose());worldTex=[];boxes=[];solids=[]}
+function clearWorld(){worldObjs.forEach(o=>{scene.remove(o);if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});worldObjs=[];worldTex.forEach(t=>t.dispose());worldTex=[];boxes=[];solids=[];buildingLevels=[];stairRuns=[]}
 const inBox=(x,z,r)=>boxes.some(k=>x>k.a-r&&x<k.b+r&&z>k.c-r&&z<k.d+r);
 const randPt=()=>{for(let i=0;i<12;i++){const x=(Math.random()-.5)*(W-8),z=(Math.random()-.5)*(W-8);if(!inBox(x,z,1))return[x,z]}return[0,0]};
 function spawnPt(i){const s=i<0?spawns[Math.random()*spawns.length|0]:spawns[i%spawns.length];let x=s[0],z=s[1],n=0;while(inBox(x,z,1.2)&&n++<40){x=(Math.random()-.5)*(W-6);z=(Math.random()-.5)*(W-6)}return[x,z]}
-function resolve(o,r){for(const b of boxes){const cx=clamp(o.x,b.a,b.b),cz=clamp(o.z,b.c,b.d),dx=o.x-cx,dz=o.z-cz,d2=dx*dx+dz*dz;
+function resolve(o,r){for(const b of boxes){const oy=o.y||0;if(oy>(b.top??99)-1.45||oy+1.65<(b.bottom??0))continue;const cx=clamp(o.x,b.a,b.b),cz=clamp(o.z,b.c,b.d),dx=o.x-cx,dz=o.z-cz,d2=dx*dx+dz*dz;
  if(d2<r*r){if(d2>1e-6){const d=Math.sqrt(d2);o.x+=dx/d*(r-d);o.z+=dz/d*(r-d)}else o.x=b.b+r}}const L=W/2-1;o.x=clamp(o.x,-L,L);o.z=clamp(o.z,-L,L)}
+function playerFloor(x,z){for(const st of stairRuns){if(x>=st.x0-.2&&x<=st.x1+.2&&z>=st.z0&&z<=st.z1){const t=clamp((st.x1-x)/(st.x1-st.x0),0,1);if(t>.94)P.level=1;else if(t<.06)P.level=0;return st.high*t}}if(P.level){for(const f of buildingLevels)if(x>=f.a-.2&&x<=f.b+.2&&z>=f.c-.2&&z<=f.d+.2)return f.y;P.level=0}return 0}
 
 const MAPS=[
 {n:"Courtyard",sz:"SMALL",W:44,bots:3,fl:0,fog:0xb0bcc4,fn:14,ff:58,sk:["#6a7f96","#b9c4cc"],cl:.5,sun:0xffeedd,sp:[16,30,10],pv:"#5d6268",
@@ -208,7 +229,7 @@ function buildMap(i){clearWorld();curMapI=i;MAP=MAPS[i];W=MAP.W;spawns=MAP.S;
 function drawPrev(cv,m){const g=cv.getContext("2d"),k=cv.width/m.W,X=v=>(v+m.W/2)*k;g.fillStyle=m.pv;g.fillRect(0,0,cv.width,cv.height);g.fillStyle="#2f3236";(m.R||[]).forEach(r=>g.fillRect(X(r[0]-r[2]/2),X(r[1]-r[3]/2),r[2]*k,r[3]*k));
  m.B.forEach(b=>{const t=b[0],x=b[1],z=b[2],w=b[3],d=b[4];g.fillStyle=t==="c"?"#b87a35":t==="k"?hx(b[6]):t==="t"?"#d4a72c":t==="o"?"#c0392b":t==="f"?"#cfd3d6":"#aab0b5";g.fillRect(X(x-w/2),X(z-d/2),Math.max(w*k,2),Math.max(d*k,2));if(t==="r"){g.strokeStyle="#222";g.lineWidth=2;g.strokeRect(X(x-w/2),X(z-d/2),w*k,d*k)}});
  g.fillStyle="#5fe3a1";m.S.forEach(p=>{g.beginPath();g.arc(X(p[0]),X(p[1]),3,0,7);g.fill()})}
-function mapCards(){const el=$("mapcards");el.innerHTML="";MAPS.forEach((m,i)=>{const d=document.createElement("div");d.className="it mp";const cv=document.createElement("canvas");cv.width=cv.height=200;drawPrev(cv,m);d.appendChild(cv);d.insertAdjacentHTML("beforeend","<b>"+m.n+"</b><div class='tag'>"+m.sz+" map, "+m.W+" m wide, "+m.bots+" bots</div><p>"+m.d+"</p>");const b=document.createElement("button");b.className="btn pri";b.textContent="Play";b.onclick=()=>begin("solo",0,i);d.appendChild(b);el.appendChild(d)})}
+function mapCards(){const el=$("mapcards");el.innerHTML="";MAPS.forEach((m,i)=>{const d=document.createElement("div");d.className="it mp";const cv=document.createElement("canvas");cv.width=cv.height=200;drawPrev(cv,m);d.appendChild(cv);d.insertAdjacentHTML("beforeend","<b>"+m.n+"</b><div class='tag'>"+m.sz+" map, "+m.W+" m wide, "+m.bots+" bots · multi-level buildings</div><p>"+m.d+"</p>");const b=document.createElement("button");b.className="btn pri";b.textContent="Play";b.onclick=()=>begin("solo",0,i);d.appendChild(b);el.appendChild(d)})}
 function mapPick(){const el=$("lmap");el.innerHTML="";if(host!==me)return;MAPS.forEach((m,i)=>{const b=document.createElement("button");b.className="btn"+(i===selMap?" pri":"");b.textContent=m.sz;b.onclick=()=>{selMap=i;mapPick()};el.appendChild(b)})}
 buildMap(1);
 
@@ -287,7 +308,7 @@ function spawnBot(b){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);let best=spaw
 function coverPt(b){let best=null,bd=1e9;for(const k of boxes){if(k.e)continue;const dd=Math.hypot(k.x-b.x,k.z-b.z);if(dd>28)continue;const ux=k.x-P.x,uz=k.z-P.z,ul=Math.hypot(ux,uz)||1,r=Math.hypot(k.b-k.a,k.d-k.c)/2+1.4,px=k.x+ux/ul*r,pz=k.z+uz/ul*r;if(inBox(px,pz,.7))continue;const d=Math.hypot(px-b.x,pz-b.z);if(d<bd){bd=d;best=[px,pz]}}return best}
 
 // ---- effects, sound and hud
-const P={x:0,z:22,y:0,vy:0,hp:100,yaw:Math.PI,pitch:0,kick:0,dead:0,hurtT:0,by:0,w:0,ads:false,crouch:false,reloading:false,rt:0,ch:1.6,land:0,swT:0,swTo:0,swDone:true,mv:0,sprint:false},S={k:0,d:0,t:0,over:false,on:false,paused:false,mode:"menu"};
+const P={x:0,z:22,y:0,vy:0,level:0,hp:100,yaw:Math.PI,pitch:0,kick:0,dead:0,hurtT:0,by:0,w:0,ads:false,crouch:false,reloading:false,rt:0,ch:1.6,land:0,swT:0,swTo:0,swDone:true,mv:0,sprint:false},S={k:0,d:0,t:0,over:false,on:false,paused:false,mode:"menu"};
 let last=0,lastEmpty=0,gz=0,fl=0,lastShotT=-9,adsT=0,spT=0,bob=0,stepT=0,sway=0,lastYaw=0,msgT=0;
 const tracers=[],sparks=[],puffs=[],shells=[],ray=new THREE.Raycaster(),sg=new THREE.BoxGeometry(.06,.06,.06);
 const puffT=ctex(64,(g,s)=>{const r=g.createRadialGradient(32,32,2,32,32,30);r.addColorStop(0,"rgba(255,255,255,.9)");r.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=r;g.fillRect(0,0,s,s)});
@@ -332,7 +353,7 @@ function elim(n){$("elim").textContent="ELIMINATED "+(n||"");pulse($("elim"),120
 function stopReload(){P.reloading=false;P.rt=0;$("rlb").style.width="0"}
 function startReload(){const w=WP[P.w],a=AM[P.w];if(P.dead||S.over||P.reloading||!S.on||S.paused||P.swT>0)return;if(a.m>=w.mag){flashMsg("MAGAZINE FULL");return}if(a.r<=0){flashMsg("OUT OF AMMUNITION");return}P.reloading=true;P.rt=0;snd("rel")}
 function swapW(to){if(P.dead||S.over||S.paused||P.swT>0)return;const n=to===undefined?(P.w+1)%WP.length:to;if(n===P.w)return;P.swTo=n;P.swT=.001;P.swDone=false;stopReload();P.ads=false;snd("swap")}
-function jump(){if(P.dead||S.paused||P.y>.01)return;P.vy=5.2;P.crouch=false;snd("jump")}
+function jump(){if(P.dead||S.paused||P.y>playerFloor(P.x,P.z)+.01)return;P.vy=5.2;P.crouch=false;snd("jump")}
 function hurt(n,src,sid){if(P.dead||S.over)return;P.hp-=n;P.hurtT=0;P.by=sid||0;pulse($("vig"),60);snd("hurt");
  if(P.hp<=0){P.hp=0;P.dead=2.5;S.d++;stopReload();P.ads=false;$("msg").textContent="Eliminated by "+src;if(S.mode==="online")net({t:"kill",by:P.by});else feed(src+" eliminated you")}hud()}
 function shoot(now){const w=WP[P.w],a=AM[P.w];if(P.dead||S.over||S.paused||P.reloading||P.swT>0||now-last<w.rate)return false;
@@ -356,9 +377,9 @@ function applyQuality(){const q=SV.q;R.setPixelRatio(Math.min(devicePixelRatio,[
 function goFS(){ac();const d=document.documentElement;try{const f=d.requestFullscreen||d.webkitRequestFullscreen;if(f){const p=f.call(d,{navigationUI:"hide"});if(p&&p.catch)p.catch(()=>{})}}catch(e){}lockLand()}
 function lockLand(){try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{})}catch(e){}}
 function begin(mode,idx,map){S.mode=mode;S.k=S.d=0;S.t=0;S.over=false;S.paused=false;if(map!==undefined)buildMap(map);
- P.hp=100;P.dead=0;P.pitch=0;P.kick=0;P.y=0;P.vy=0;P.land=0;P.swT=0;P.swDone=true;P.mv=0;P.ads=false;P.crouch=false;P.w=0;stopReload();AM.forEach((a,i)=>{a.m=WP[i].mag;a.r=WP[i].res});setGun(0);
+ P.hp=100;P.dead=0;P.pitch=0;P.kick=0;P.y=0;P.vy=0;P.level=0;P.land=0;P.swT=0;P.swDone=true;P.mv=0;P.ads=false;P.crouch=false;P.w=0;stopReload();AM.forEach((a,i)=>{a.m=WP[i].mag;a.r=WP[i].res});setGun(0);
  shells.forEach(x=>scene.remove(x.m));shells.length=0;
- const sp=spawnPt(mode==="solo"?-1:idx);P.x=sp[0];P.z=sp[1];P.yaw=Math.atan2(P.x,P.z);
+ const sp=spawnPt(mode==="solo"?-1:idx);P.x=sp[0];P.z=sp[1];P.y=0;P.level=0;P.yaw=Math.atan2(P.x,P.z);
  bots.forEach((b,i)=>{b.dead=mode==="solo"&&i<MAP.bots?1+i*.6:1e9;b.g.visible=false;b.wp=null;b.deathT=0});
  $("msg").textContent="";$("feed").innerHTML="";$("pm").classList.remove("on");$("ps").classList.remove("on");$("pc").classList.remove("on");hud();$("menu").style.display="none";S.on=true;goFS();
  $("b-pause").style.display="block";if(touchDev){$("ctl").style.display="block";$("ctl").style.pointerEvents=""}else R.domElement.requestPointerLock&&R.domElement.requestPointerLock();ambient();music()}
@@ -463,15 +484,15 @@ function loop(){requestAnimationFrame(loop);const n=performance.now();let dt=Mat
  const w=WP[P.w];if(!S.on)firing=false;
  if(S.on&&!S.over){time+=dt;S.t+=dt;eye.set(P.x,1.6,P.z);
   if(P.swT>0){P.swT+=dt;if(!P.swDone&&P.swT>=.18){P.swDone=true;P.w=P.swTo;setGun(P.w);hud();flashMsg(WP[P.w].n)}if(P.swT>=.36)P.swT=0}
-  if(P.dead>0){P.dead-=dt;if(P.dead<=0){const s=spawnPt(-1);P.x=s[0];P.z=s[1];P.hp=100;P.dead=0;P.y=0;P.crouch=false;stopReload();AM.forEach((a,i)=>{a.m=WP[i].mag;a.r=WP[i].res});$("msg").textContent="";hud()}}
+  if(P.dead>0){P.dead-=dt;if(P.dead<=0){const s=spawnPt(-1);P.x=s[0];P.z=s[1];P.hp=100;P.dead=0;P.y=0;P.level=0;P.vy=0;P.crouch=false;stopReload();AM.forEach((a,i)=>{a.m=WP[i].mag;a.r=WP[i].res});$("msg").textContent="";hud()}}
   else{P.hurtT+=dt;if(P.hurtT>5&&P.hp<100){P.hp=Math.min(100,P.hp+25*dt);hud()}
    let mx=joy.x+((keys.KeyD?1:0)-(keys.KeyA?1:0)),mz=joy.y+((keys.KeyS?1:0)-(keys.KeyW?1:0));const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}
    P.sprint=!P.ads&&!P.crouch&&P.y<.05&&(touchDev?l>.97:!!keys.ShiftLeft&&l>.1);
    const sp=(P.sprint?7:4.8)*(P.crouch?.55:1)*(P.ads?.6:1),c=Math.cos(P.yaw),s=Math.sin(P.yaw);
-   P.x+=(mx*c+mz*s)*sp*dt;P.z+=(-mx*s+mz*c)*sp*dt;resolve(P,.5);
+   P.x+=(mx*c+mz*s)*sp*dt;P.z+=(-mx*s+mz*c)*sp*dt;resolve(P,.5);const floorY=playerFloor(P.x,P.z);if(P.vy<=0&&P.y<floorY)P.y=floorY;
    P.mv+=((P.y<.05?Math.min(1,l):0)-P.mv)*Math.min(1,dt*8);
    if(l>.1&&P.y<.05){bob+=dt*sp*1.5;stepT-=dt*sp;if(stepT<=0){stepT=2.2;snd("step")}}else stepT=0;
-   if(P.y>0||P.vy>0){P.vy-=14*dt;P.y+=P.vy*dt;if(P.y<=0){if(P.vy<-2){P.land=.1+Math.min(.1,-P.vy*.012);snd("land")}P.y=0;P.vy=0}}
+   if(P.y>floorY+.001||P.vy>0){P.vy-=14*dt;P.y+=P.vy*dt;if(P.y<=floorY){if(P.vy<-2){P.land=.1+Math.min(.1,-P.vy*.012);snd("land")}P.y=floorY;P.vy=0}}
    if(P.reloading){P.rt+=dt;$("rlb").style.width=Math.min(100,P.rt/w.rel*100)+"%";if(P.rt>=w.rel){const a=AM[P.w],take=Math.min(w.mag-a.m,a.r);a.m+=take;a.r-=take;stopReload();hud()}}
    if(firing&&(w.auto||fireEdge)&&shoot(time))fireEdge=false}
   P.pitch=clamp(P.pitch,-1.4,1.4);
