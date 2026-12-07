@@ -6,8 +6,8 @@
 <style>
 :root{--ink:#f2efe6;--hit:#ff4d3a;--ok:#5fe3a1;--panel:rgba(8,12,18,.7);box-sizing:border-box}
 html,body{height:100%;margin:0;background:#0b1118;overflow:hidden;color:var(--ink);font-family:"Arial Narrow","Barlow Condensed",system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-html,body,canvas,#touch,#hud,#fire{touch-action:none;-webkit-tap-highlight-color:transparent}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+html,body,body>canvas,#touch,#hud,#fire{touch-action:none;-webkit-tap-highlight-color:transparent}
+body>canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #touch{position:fixed;inset:0;z-index:2}
 #hud{position:fixed;inset:0;z-index:3;pointer-events:none}
 .p{background:var(--panel);border-radius:10px;padding:8px 12px;font-weight:700}
