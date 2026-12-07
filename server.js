@@ -33,12 +33,12 @@ wss.on("connection",ws=>{
     }
     if(!rm)return;
     if(m.t==="start"&&me.id===rm.host&&!rm.started&&rm.p.length>1){
-      rm.started=true;rm.p.forEach(p=>{p.k=0;p.d=0});bc(rm,{t:"start",players:list(rm)});
+      rm.started=true;rm.p.forEach(p=>{p.k=0;p.d=0});bc(rm,{t:"start",players:list(rm),map:Math.max(0,Math.min(2,m.map|0))});
     }else if(m.t==="s"){bc(rm,{t:"s",id:me.id,x:m.x,z:m.z,yaw:m.yaw,d:m.d},me.id)}
     else if(m.t==="f"){bc(rm,{t:"f",o:m.o,e:m.e},me.id)}
     else if(m.t==="hit"&&rm.started){
       const tg=rm.p.find(p=>p.id===m.to);
-      if(tg)send(tg.ws,{t:"hit",from:me.id,dmg:Math.max(0,Math.min(+m.dmg||0,60))});
+      if(tg)send(tg.ws,{t:"hit",from:me.id,dmg:Math.max(0,Math.min(+m.dmg||0,160))});
     }else if(m.t==="kill"&&rm.started){
       const kl=rm.p.find(p=>p.id===m.by);me.d++;if(kl&&kl!==me)kl.k++;
       bc(rm,{t:"k",by:m.by,v:me.id,players:list(rm)});
