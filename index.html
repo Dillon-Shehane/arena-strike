@@ -109,7 +109,7 @@ html,body{height:100dvh}
     <p>Phone: left thumb moves, right thumb aims. FIRE, RELOAD, AIM, JUMP, CROUCH and SWAP are on the right.<br>Computer: WASD, mouse, click to shoot. Kills earn 10 coins, a match win earns 50.</p>
   </div>
   <div class="scr" id="m-maps" style="max-width:780px"><h2>Choose a map</h2><div id="mapcards"></div><button class="btn" id="b-mback">Back</button></div>
-  <div class="scr" id="m-shop" style="max-width:900px"><h2>ARENA ARMORY</h2><p>Choose a premium finish for your weapons. Every skin applies across all four weapon types; higher rarities feature richer materials, engraving, layered camouflage and visual effects.</p><p>Coins: <b id="c2">0</b> &nbsp; | &nbsp; COMMON · RARE · EPIC · MYTHIC · LEGENDARY</p><div id="items"></div><button class="btn" id="b-sback">Back</button></div>
+  <div class="scr" id="m-shop" style="max-width:900px"><h2>ARENA ARMORY</h2><p>Choose a premium finish for your weapons. Each of the four weapon models has its own detailed silhouette and accessories; skins apply across all weapons, with higher rarities featuring richer materials, engraving, layered camouflage and visual effects.</p><p>Coins: <b id="c2">0</b> &nbsp; | &nbsp; COMMON · RARE · EPIC · MYTHIC · LEGENDARY</p><div id="items"></div><button class="btn" id="b-sback">Back</button></div>
   <div class="scr" id="m-lobby"><p>Room code. Share it with friends.</p><div id="code">----</div><div id="plist"></div>
     <div class="row" id="lmap"></div><p id="lhint"></p><button class="btn pri" id="b-start">Start match</button><button class="btn" id="b-leave">Leave room</button><div class="st" id="st2"></div></div>
   <div class="scr" id="m-end"><h2 id="et"></h2><div id="plist2"></div><p id="ec"></p><button class="btn pri" id="b-cont">Continue</button></div>
@@ -362,6 +362,58 @@ function mkGun(k,lite){const g=new THREE.Group(),A=lite?mPoly():accMat,M=mMetal(
  else{q(Bx(.05,.075,.26),A,0,0,0);q(Cy(.014,.62,10),S_,0,.025,-.55,HP);q(Cy(.019,.07,8),M,0,.025,-.87,HP);q(Bx(.04,.11,.32),A,0,-.02,.32,.05);q(Bx(.03,.12,.04),Pm,0,-.09,.09,.3);q(Bx(.03,.09,.06),M,0,-.075,-.02);q(Bx(.04,.07,.3),Pm,0,0,-.38);
   q(Cy(.026,.3,12),M,0,.105,-.04,HP);q(Cy(.034,.07,12),M,0,.105,-.2,HP);q(Cy(.03,.05,12),M,0,.105,.13,HP);q(Cy(.03,.012,10),M,0,.07,-.1);q(Cy(.03,.012,10),M,0,.07,.04);q(new THREE.CircleGeometry(.024,14),mGlass(),0,.105,.157);
   q(Cy(.007,.07,6),M,.04,.02,.07,0,0,HP);q(new THREE.SphereGeometry(.014,8,6),Pm,.08,.02,.07);q(Cy(.004,.18,6),M,.02,-.05,-.5,.3);q(Cy(.004,.18,6),M,-.02,-.05,-.5,.3);tip=-.91}
+ // Premium weapon-template detailing: each weapon receives a distinct silhouette and functional-looking external components.
+ // These are visual-only model additions; the existing weapon stats, hit detection and multiplayer protocol remain unchanged.
+ const trimMat=new THREE.MeshStandardMaterial({color:0xb9c4ce,metalness:.94,roughness:.22});
+ const darkMetal=new THREE.MeshStandardMaterial({color:0x10151b,metalness:.72,roughness:.32});
+ const lensMat=new THREE.MeshStandardMaterial({color:0x123b55,metalness:.78,roughness:.12,emissive:0x061b2b});
+ const accentParts=[];
+ const trimBox=(w,h,d,x,y,z,mat=trimMat,rz=0)=>{const o=q(Bx(w,h,d),mat,x,y,z,0,0,rz);accentParts.push(o);return o};
+ const rib=(x,y,z,w=.045)=>trimBox(w,.006,.012,x,y,z,darkMetal);
+ const screw=(x,y,z,side=1)=>{const o=q(Cy(.004,.003,10),trimMat,x,y,z,Math.PI/2,0,0);accentParts.push(o);return o};
+ if(k===0){ // AR-9: full-length handguard, adjustable stock, optic and detailed magazine
+   trimBox(.061,.052,.22,0,.015,-.24,darkMetal);
+   for(let i=0;i<8;i++){const z=-.34+i*.027;rib(-.032,.018,z,.014);rib(.032,.018,z,.014)}
+   trimBox(.045,.035,.13,0,-.006,.245,Pm,-.04);trimBox(.038,.018,.12,0,-.025,.30,darkMetal,-.04);
+   trimBox(.018,.045,.11,0,.105,-.13,darkMetal);trimBox(.03,.012,.075,0,.132,-.13,trimMat);
+   q(Bx(.026,.014,.035),lensMat,0,.142,-.13);
+   trimBox(.012,.025,.10,.035,.018,-.19,M);trimBox(.012,.025,.10,-.035,.018,-.19,M);
+   for(let i=0;i<5;i++)rib(0,-.118,.13+i*.025,.038);
+   trimBox(.072,.018,.035,0,-.018,.39,M);trimBox(.055,.012,.025,0,-.01,.415,trimMat);
+   screw(.031,.046,-.05);screw(-.031,.046,-.05);
+ }else if(k===1){ // VK-7 SMG: compact reflex optic, vented shroud and folding stock
+   trimBox(.058,.048,.18,0,.012,-.23,darkMetal);
+   for(let i=0;i<6;i++){const z=-.31+i*.035;trimBox(.062,.006,.018,0,.039,z,trimMat);}
+   trimBox(.042,.032,.085,0,.095,-.11,darkMetal);trimBox(.035,.006,.07,0,.114,-.11,trimMat);q(Bx(.025,.009,.04),lensMat,0,.12,-.11);
+   trimBox(.015,.018,.15,.035,.005,.19,M,.04);trimBox(.015,.018,.15,-.035,.005,.19,M,.04);
+   trimBox(.07,.014,.04,0,-.12,.17,trimMat);trimBox(.052,.01,.10,0,-.10,.22,darkMetal);
+   for(let i=0;i<4;i++)rib(0,-.13,-.055+i*.024,.035);
+   screw(.027,.04,-.03);screw(-.027,.04,-.03);
+ }else if(k===2){ // M12 shotgun: heat shield, ribbed pump, shell carrier and reinforced stock
+   trimBox(.057,.018,.36,0,.061,-.39,darkMetal);
+   for(let i=0;i<9;i++){const z=-.55+i*.038;trimBox(.061,.008,.012,0,.073,z,trimMat);}
+   trimBox(.068,.045,.12,0,-.015,-.25,Pm);
+   for(let i=0;i<5;i++)rib(0,-.041,-.29+i*.025,.058);
+   trimBox(.052,.022,.15,0,-.015,.31,darkMetal,.1);trimBox(.058,.014,.06,0,-.025,.39,trimMat,.1);
+   for(let i=0;i<4;i++){const x=-.025+i*.017;const shell=q(Cy(.009,.055,10),trimMat,x,.025,.12,Math.PI/2);accentParts.push(shell)}
+   trimBox(.018,.02,.08,.035,.035,-.42,M);trimBox(.018,.02,.08,-.035,.035,-.42,M);
+   screw(.029,.04,-.18);screw(-.029,.04,-.18);
+ }else{ // DMR-X sniper: precision scope, objective bell, turret caps, cheek rest and bipod
+   trimBox(.036,.025,.34,0,.083,-.13,darkMetal);
+   trimBox(.052,.055,.23,0,.137,-.11,M);
+   q(Cy(.038,.16,20),darkMetal,0,.145,-.11,Math.PI/2);
+   q(Cy(.032,.012,20),lensMat,0,.145,-.195,Math.PI/2);
+   q(Cy(.032,.012,20),lensMat,0,.145,-.025,Math.PI/2);
+   q(Cy(.045,.018,16),trimMat,0,.145,-.11,Math.PI/2);
+   q(Cy(.014,.055,12),M,.055,.145,-.11,0,0,Math.PI/2);
+   q(Cy(.014,.055,12),M,-.055,.145,-.11,0,0,Math.PI/2);
+   trimBox(.07,.022,.18,0,.045,.22,Pm,.05);trimBox(.055,.01,.12,0,.06,.24,darkMetal,.05);
+   for(const side of [-1,1]){const leg=q(Cy(.006,.22,8),trimMat,side*.025,-.09,-.46,.18*side);accentParts.push(leg);const foot=trimBox(.025,.008,.035,side*.025,-.20,-.44,darkMetal);}
+   trimBox(.06,.018,.10,0,.055,.37,darkMetal);trimBox(.052,.008,.08,0,.067,.37,trimMat);
+   screw(.027,.04,.02);screw(-.027,.04,.02);
+ }
+ // Small premium fasteners and stamped side plates make the receivers read as assembled metalwork.
+ for(const side of [-1,1]){for(const z of [-.29,-.18,-.07,.04]){const pin=q(Cy(.0035,.003,8),trimMat,side*.031,.025,z,Math.PI/2);accentParts.push(pin)}}
  // Universal receiver and accessory details: top rail, charging handle, pins, grip ribs and muzzle collar.
  q(Bx(.018,.014,.42),M,0,.079,-.18);for(let i=0;i<7;i++)q(Bx(.026,.009,.018),S_,0,.09,-.36+i*.055);
  q(Bx(.012,.025,.11),M,.034,.025,-.12);q(Bx(.012,.025,.11),M,-.034,.025,-.12);
@@ -370,7 +422,7 @@ function mkGun(k,lite){const g=new THREE.Group(),A=lite?mPoly():accMat,M=mMetal(
  if(k===0||k===1||k===3){q(Bx(.055,.012,.18),S_,0,-.12,.19);for(let i=0;i<5;i++)q(Bx(.058,.009,.012),M,0,-.13,.12+i*.032)}
  if(k===0||k===3){q(Bx(.075,.045,.12),M,0,.13,-.12);q(Bx(.045,.012,.09),mGlass(),0,.158,-.12)}
  // Universal premium receiver detailing: raised side plates, bevel strips, pins and engraved-style inlays.
- const skinParts=[];for(const side of [-1,1]){
+ const skinParts=accentParts.slice();for(const side of [-1,1]){
    const plate=new THREE.Mesh(Bx(.003,.032,.19),new THREE.MeshStandardMaterial({color:0xc59b43,metalness:.92,roughness:.24,emissive:0x000000}));plate.position.set(side*.027,.035,-.045);g.add(plate);skinParts.push(plate);
    for(let j=0;j<3;j++){const line=new THREE.Mesh(Bx(.002,.002,.145-j*.018),new THREE.MeshStandardMaterial({color:0xf0d58b,metalness:.95,roughness:.2}));line.position.set(side*.029,.044-j*.009,-.045);g.add(line);skinParts.push(line)}
    for(const z of [-.115,.025]){const pin=new THREE.Mesh(Cy(.006,.004,10),new THREE.MeshStandardMaterial({color:0xb8c0c8,metalness:.95,roughness:.2}));pin.position.set(side*.03,.035,z);pin.rotation.z=Math.PI/2;g.add(pin);skinParts.push(pin)}
