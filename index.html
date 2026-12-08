@@ -84,6 +84,7 @@ html,body{height:100dvh}
 .pbox h2{margin:0 0 10px;letter-spacing:3px}.pbox .btn{display:block;width:100%;margin:7px 0;min-width:0}.pbox p{font-size:16px;line-height:1.35}
 .pbox label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:9px 0;font-weight:700;font-size:15px}.pbox input[type=range]{width:55%;padding:0}.pbox select{font:700 16px "Arial Narrow",system-ui,sans-serif;background:#0f1822;color:#fff;border:2px solid #44586e;border-radius:8px;padding:6px}
 #hitm.hs:before,#hitm.hs:after{background:#ffd36b}
+#admin-players{width:100%;max-height:180px;overflow:auto;text-align:left}#admin-players div{padding:7px;background:#182433;margin:4px;border-radius:6px;font-size:13px}.admin-row{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin:8px 0}.admin-row input,.admin-row select{width:auto;max-width:48%;font-size:15px}.admin-note{font-size:12px;color:#9fb0c0}
 </style></head><body>
 <div id="touch"></div>
 <div id="hud">
@@ -102,7 +103,7 @@ html,body{height:100dvh}
     <button class="btn pri" id="b-solo">Solo vs bots</button>
     <button class="btn" id="b-create">Create room</button>
     <div class="row"><input id="jc" maxlength="4" placeholder="CODE" style="text-transform:uppercase;width:100px"><button class="btn" id="b-join" style="min-width:110px">Join</button></div>
-    <button class="btn" id="b-shop">Gun shop</button>
+    <button class="btn" id="b-shop">Gun shop</button><button class="btn" id="b-admin-login">Creator Login</button>
     <p>Look sensitivity <input type="range" id="sens" min="1" max="10" style="width:150px;padding:0"></p>
     <div class="st" id="st1"></div>
     <p>For true full screen on iPhone: open this page in Safari, tap Share, then Add to Home Screen.</p>
@@ -119,6 +120,8 @@ html,body{height:100dvh}
 <div id="pc" class="ov"><div class="pbox"><p>Are you sure you want to leave this match? Your current match progress will be lost.</p><div class="row"><button class="btn pri" id="p-yes" style="margin:6px;width:40%">YES</button><button class="btn" id="p-no" style="margin:6px;width:40%">NO</button></div></div></div>
 <div id="ps" class="ov"><div class="pbox"><h2>SETTINGS</h2><label>Look sensitivity<input type="range" id="s-sens" min="1" max="10"></label><label>Sound volume<input type="range" id="s-vol" min="0" max="100"></label><label>Music volume<input type="range" id="s-mus" min="0" max="100"></label><label>Graphics quality<select id="s-q"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option></select></label><button class="btn pri" id="p-sback">BACK</button></div></div>
 <div id="inst" class="ov"><div class="pbox"><h2>PLAY FULL SCREEN</h2><p>On iPhone, Arena Strike runs best as an app. Open this page in Safari, tap the Share button, then Add to Home Screen. Start the game from the new Home Screen icon for a full-screen game with no browser bars.</p><button class="btn pri" id="i-ok">GOT IT</button></div></div>
+<div id="creator-login" class="ov"><div class="pbox"><h2>CREATOR ACCESS</h2><p>Enter your private Creator ID. Keep it secret.</p><input id="creator-id" maxlength="40" placeholder="Creator ID" style="width:100%"><button class="btn pri" id="creator-enter">SIGN IN</button><div class="divider"></div><p class="admin-note">Lost your Creator ID? Use your recovery code to generate a new one.</p><input id="creator-recovery" maxlength="60" placeholder="Recovery code" style="width:100%"><button class="btn" id="creator-recover">RECOVER CREATOR ID</button><button class="btn" id="creator-close">CLOSE</button><div class="st" id="creator-status"></div></div></div>
+<div id="creator-panel" class="ov"><div class="pbox"><h2>CREATOR CONTROL</h2><p>Manage player currency, skins and shop availability.</p><button class="btn" id="admin-refresh">REFRESH PLAYER LIST</button><select id="admin-player" style="width:100%;margin:6px 0"><option value="">Select a player</option></select><div id="admin-selected" class="admin-note">Choose a player to manage.</div><div class="admin-row"><input id="admin-amount" type="number" placeholder="Coin amount"><button class="btn" id="admin-add">ADD COINS</button><button class="btn" id="admin-take">TAKE COINS</button></div><div class="admin-row"><select id="admin-skin" style="width:100%"></select><button class="btn" id="admin-grant">GRANT SKIN</button><button class="btn" id="admin-remove">REMOVE SKIN</button></div><button class="btn" id="admin-reset">RESET PLAYER INVENTORY</button><h2 style="font-size:20px;margin-top:12px">SHOP SETTINGS</h2><div class="admin-row"><select id="admin-shop-skin" style="width:100%"></select><input id="admin-price" type="number" min="0" placeholder="Price"><label style="display:flex;align-items:center;gap:5px"><input id="admin-enabled" type="checkbox" checked style="width:auto">Enabled</label></div><button class="btn pri" id="admin-save-shop">SAVE SHOP ITEM</button><div id="admin-players"></div><div id="admin-audit" class="admin-note"></div><input id="recovery-new-id" readonly placeholder="Recovered Creator ID appears here" style="width:100%;font-size:15px;margin:8px 0"><button class="btn" id="copy-recovery-id">COPY NEW CREATOR ID</button><button class="btn" id="admin-close">CLOSE PANEL</button><div class="st" id="admin-status"></div></div></div>
 <div id="rot">Turn your phone sideways to play.</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -600,18 +603,19 @@ function drawWeaponPreview(cv,sk){
  g.fillStyle="rgba(255,255,255,.13)";g.fillRect(12,69,226,1);g.fillStyle="#d7e1e9";g.font="bold 9px Arial";g.fillText("ARENA ARMORY  /  UNIVERSAL WEAPON FINISH",14,64);
  g.fillStyle=sk.rarity==="legendary"?"#ffd76b":sk.rarity==="mythic"?"#ff9b54":sk.rarity==="epic"?"#bd91ff":sk.rarity==="rare"?"#6ebdff":"#b8c3cc";g.font="bold 9px Arial";g.textAlign="right";g.fillText(sk.tier,286,10);g.textAlign="left";
 }
-function shop(){SV.own=Array.isArray(SV.own)?SV.own:[0];if(!SV.own.includes(0))SV.own.unshift(0);$("c2").textContent=SV.coins;const el=$("items");el.innerHTML="";SKINS.forEach((s,i)=>{const own=SV.own.includes(i),d=document.createElement("div");d.className="it r-"+s.rarity;
+function shop(){SV.own=Array.isArray(SV.own)?SV.own:[0];if(!SV.own.includes(0))SV.own.unshift(0);$("c2").textContent=SV.coins;const el=$("items");el.innerHTML="";SKINS.forEach((s,i)=>{const own=isCreator||SV.own.includes(i),enabled=!shopConfig||!Array.isArray(shopConfig.enabled)||shopConfig.enabled[i]!==false,price=shopConfig&&shopConfig.prices&&Number.isFinite(+shopConfig.prices[i])?+shopConfig.prices[i]:s.p,d=document.createElement("div");d.className="it r-"+s.rarity;
  const sw=document.createElement("div");sw.className="sw";sw.style.background="linear-gradient(90deg,#"+hex(s.c)+",#"+hex(s.e||s.c)+")";d.appendChild(sw);
  const cv=document.createElement("canvas");cv.className="weapon-preview";cv.width=300;cv.height=76;drawWeaponPreview(cv,s);d.appendChild(cv);
  const title=document.createElement("div");title.className="skin-title";title.innerHTML="<span>"+s.n+"</span><span class='rarity'>"+s.tier+"</span>";d.appendChild(title);
  const desc=document.createElement("div");desc.className="skin-desc";desc.textContent=s.desc||"Custom weapon finish.";d.appendChild(desc);
  const b=document.createElement("button");b.className="btn";
- if(SV.eq===i){b.textContent="EQUIPPED";b.disabled=true}else if(own){b.textContent="EQUIP";b.onclick=()=>{SV.eq=i;persist();applySkin();shop()}}
- else{b.textContent=s.p.toLocaleString()+" COINS";b.disabled=SV.coins<s.p;b.onclick=()=>{SV.coins-=s.p;SV.own.push(i);SV.eq=i;persist();applySkin();shop();$("c1").textContent=SV.coins}}
+ if(!enabled&&!isCreator){b.textContent="CURRENTLY UNAVAILABLE";b.disabled=true}
+ else if(SV.eq===i){b.textContent="EQUIPPED";b.disabled=true}
+ else if(own){b.textContent="EQUIP";b.onclick=()=>{if(accountReady)net({t:"equipSkin",skin:i});else{SV.eq=i;persist();applySkin();shop()}}}
+ else{b.textContent=price.toLocaleString()+" COINS";b.disabled=!accountReady||SV.coins<price;b.onclick=()=>{net({t:"buySkin",skin:i});b.textContent="PROCESSING...";b.disabled=true}}
  d.appendChild(b);el.appendChild(d)})}
 $("b-shop").onclick=()=>{shop();scr("m-shop")};$("b-sback").onclick=()=>scr("m-main");
 $("nm").value=SV.name;$("nm").oninput=e=>{SV.name=e.target.value;persist()};$("c1").textContent=SV.coins;applySkin();
-const pname=()=>($("nm").value.trim()||"Player").slice(0,12),tryFS=()=>goFS();
 $("b-solo").onclick=()=>{tryFS();clearRemotes();mapCards();scr("m-maps")};$("b-mback").onclick=()=>scr("m-main");
 function finish(win,players,wid){S.over=true;let t;
  if(S.mode==="solo"){t=win?"You won the match":"Match over";$("plist2").innerHTML="";$("ec").textContent=win?"+50 coins for the win.":""}
@@ -619,34 +623,79 @@ function finish(win,players,wid){S.over=true;let t;
  if(win||wid===me)earn(50);$("et").textContent=t;scr("m-end")}
 $("b-cont").onclick=()=>{if(S.mode==="online"&&ws&&ws.readyState===1){S.mode="lobby";clearRemotes();lobbyUI();scr("m-lobby")}else{S.mode="menu";scr("m-main")}};
 
-// ---- networking
-let ws=null,me=0,players=[],host=0;
+// ---- authenticated networking and creator controls
+let ws=null,me=0,players=[],host=0,lobbyCode="",accountReady=false,isCreator=false,shopConfig=null,pendingRoom=null,adminPlayerRows=[];
+let accountToken=localStorage.getItem("as_player_token");
+if(!accountToken){accountToken=(crypto.randomUUID?crypto.randomUUID():("xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)})));try{localStorage.setItem("as_player_token",accountToken)}catch(e){}}
 const nameOf=id=>(players.find(p=>p.id===id)||{}).name;
 const net=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
-function connect(first){$("st1").textContent="Connecting...";
+function applyProfile(p,shop){if(!p)return;SV.coins=Math.max(0,p.coins|0);SV.own=Array.isArray(p.own)?p.own:[0];SV.eq=Math.max(0,Math.min(SKINS.length-1,p.eq|0));if(shop)shopConfig=shop;persist();$("c1").textContent=SV.coins;applySkin();if($("m-shop").classList.contains("on"))shopUIRefresh()}
+function shopUIRefresh(){shop()}
+function openSocket(first){
+ if(first)pendingRoom=first;
+ if(ws&&ws.readyState===1){if(accountReady&&pendingRoom){net(pendingRoom);pendingRoom=null}return}
+ if(ws&&ws.readyState===0)return;
+ $("st1").textContent="Connecting...";
  let w;try{w=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host)}catch(e){return noServer()}
- ws=w;w.onopen=()=>{$("st1").textContent="";net(first)};w.onerror=noServer;w.onmessage=e=>onMsg(JSON.parse(e.data));
- w.onclose=()=>{if(S.mode==="online"||$("m-lobby").classList.contains("on")){clearRemotes();S.mode="menu";scr("m-main");$("st1").textContent="Disconnected from the server."}ws=null}}
-function noServer(){ws=null;$("st1").textContent="Multiplayer needs the game server. Run server.js and open that address, not this preview page."}
+ ws=w;accountReady=false;
+ w.onopen=()=>{w.send(JSON.stringify({t:"auth",token:accountToken,name:pname()}))};
+ w.onerror=noServer;
+ w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(err){return}onMsg(m)};
+ w.onclose=()=>{accountReady=false;if(S.mode==="online"||$("m-lobby").classList.contains("on")){clearRemotes();S.mode="menu";scr("m-main");$("st1").textContent="Disconnected from the server."}ws=null};
+}
+function connect(first){pendingRoom=first;openSocket()}
+function noServer(){$("st1").textContent="Multiplayer and the online shop need the game server. Open the deployed game URL.";if(ws){ws.onclose=null;ws.close()}ws=null}
 $("b-create").onclick=()=>{tryFS();connect({t:"create",name:pname(),sk:SV.eq})};
 $("b-join").onclick=()=>{const c=$("jc").value.trim();if(c.length<4){$("st1").textContent="Enter the 4-letter room code.";return}tryFS();connect({t:"join",code:c,name:pname(),sk:SV.eq})};
 $("b-start").onclick=()=>net({t:"start",map:selMap});
-$("b-leave").onclick=()=>{if(ws)ws.close();ws=null;S.mode="menu";scr("m-main")};
+$("b-leave").onclick=()=>{if(ws)ws.close();ws=null;accountReady=false;S.mode="menu";scr("m-main")};
 function lobbyUI(){mapPick();$("code").textContent=lobbyCode;$("plist").innerHTML=players.map(p=>"<div>"+p.name+(p.id===host?" (host)":"")+(p.id===me?" (you)":"")+"</div>").join("");
  const h=host===me;$("b-start").style.display=h?"":"none";$("b-start").disabled=players.length<2;$("lhint").textContent=h?(players.length<2?"Waiting for at least one friend to join.":"Everyone in? Start the match."):"Waiting for the host to start."}
-let lobbyCode="";
+function fillAdminPlayers(rows,audit){adminPlayerRows=rows||[];const sel=$("admin-player"),old=sel.value;sel.innerHTML='<option value="">Select a player</option>';adminPlayerRows.forEach(p=>{const o=document.createElement("option");o.value=p.token;o.textContent=p.name+" — "+p.coins+" coins"+(p.online?" (ONLINE)":"");sel.appendChild(o)});if(adminPlayerRows.some(p=>p.token===old))sel.value=old;adminPlayerInfo();$("admin-players").innerHTML=adminPlayerRows.map(p=>"<div>"+p.name+" · "+p.coins+" coins · "+(p.online?"ONLINE":"offline")+"</div>").join("");$("admin-audit").textContent=(audit||[]).map(a=>a.at+" · "+a.action+" · "+a.details).join("\n");}
+function adminPlayerInfo(){const p=adminPlayerRows.find(x=>x.token===$("admin-player").value);$("admin-selected").textContent=p?p.name+" | "+p.coins+" coins | "+(p.online?"Online":"Offline"):"Choose a player to manage."}
+function sendAdminAction(t,extra){if(!isCreator){$("admin-status").textContent="Creator sign-in required.";return}const token=$("admin-player").value;if(["adminAdjustCoins","adminSkin","adminReset"].includes(t)&&!token){$("admin-status").textContent="Select a player first.";return}net(Object.assign({t,token},extra||{}));$("admin-status").textContent="Request sent."}
+$("b-shop").onclick=()=>{if(!accountReady)openSocket();shop();scr("m-shop")};$("b-sback").onclick=()=>scr("m-main");
+$("nm").value=SV.name;$("nm").oninput=e=>{SV.name=e.target.value;persist()};$("c1").textContent=SV.coins;applySkin();
+$("b-solo").onclick=()=>{tryFS();clearRemotes();mapCards();scr("m-maps")};$("b-mback").onclick=()=>scr("m-main");
+function finish(win,players,wid){S.over=true;let t;
+ if(S.mode==="solo"){t=win?"You won the match":"Match over";$("plist2").innerHTML="";$("ec").textContent=win?"+50 coins for the win.":""}
+ else{t=wid===me?"You won the match":(nameOf(wid)||"Someone")+" wins";$("plist2").innerHTML=players.slice().sort((a,b)=>b.k-a.k).map(p=>"<div>"+p.name+" &nbsp; "+p.k+" kills / "+p.d+" deaths</div>").join("");$("ec").textContent=wid===me?"+50 coins for the win.":""}
+ if(S.mode==="solo"&&(win||wid===me))earn(50);$("et").textContent=t;scr("m-end")}
+$("b-cont").onclick=()=>{if(S.mode==="online"&&ws&&ws.readyState===1){S.mode="lobby";clearRemotes();lobbyUI();scr("m-lobby")}else{S.mode="menu";scr("m-main")}};
+
 function onMsg(m){switch(m.t){
+ case"profile":accountReady=true;isCreator=!!m.isCreator;applyProfile(m.profile,m.shop);$("st1").textContent="";if(pendingRoom){net(pendingRoom);pendingRoom=null}if(isCreator){$("b-admin-login").textContent="CREATOR CONTROL PANEL"}break;
+ case"creatorLogin":isCreator=!!m.ok;$("creator-status").textContent=m.ok?"Creator access granted.": "Sign-in failed.";if(isCreator){$("creator-login").classList.remove("on");$("creator-panel").classList.add("on");net({t:"adminPlayers"})}break;
+ case"creatorRecovered":isCreator=true;$("recovery-new-id").value=m.creatorId;$("creator-login").classList.remove("on");$("creator-panel").classList.add("on");net({t:"adminPlayers"});break;
+ case"adminPlayers":fillAdminPlayers(m.players,m.audit);shopConfig=m.shop||shopConfig;break;
+ case"reward":$("msg2").textContent="+"+m.coins+" COINS";setTimeout(()=>{$("msg2").textContent=""},1200);break;
  case"joined":me=m.id;lobbyCode=m.code;scr("m-lobby");break;
  case"lobby":players=m.players;host=m.host;lobbyCode=m.code;if(S.mode!=="online")lobbyUI();break;
- case"err":$("st1").textContent=m.m;if(ws){ws.onclose=null;ws.close()}ws=null;break;
+ case"err":$("st1").textContent=m.m;$("creator-status").textContent=m.m;$("admin-status").textContent=m.m;break;
  case"start":{players=m.players;clearRemotes();buildMap(m.map|0);let idx=0;players.forEach((p,i)=>{if(p.id===me)idx=i;else remotes[p.id]=Object.assign(mkEnt({name:p.name,col:rcol[i%8],remote:true,id:p.id,sk:p.sk}),{d:0,tx:0,tz:0,yaw:0})});begin("online",idx);break}
  case"s":{const e=remotes[m.id];if(e){if(e.tx===0&&e.tz===0){e.x=m.x;e.z=m.z}e.tx=m.x;e.tz=m.z;e.yaw=m.yaw;e.d=m.d}break}
  case"f":tracer(new THREE.Vector3(...m.o),new THREE.Vector3(...m.e),0xff9a6a);break;
  case"hit":hurt(m.dmg,nameOf(m.from)||"a player",m.from);break;
- case"k":{players=m.players;const mine=players.find(p=>p.id===me);if(mine){S.k=mine.k;S.d=mine.d}feed(nameOf(m.by)+" eliminated "+nameOf(m.v));if(m.by===me){earn(10);elim(nameOf(m.v))}hud();break}
+ case"k":{players=m.players;const mine=players.find(p=>p.id===me);if(mine){S.k=mine.k;S.d=mine.d}feed(nameOf(m.by)+" eliminated "+nameOf(m.v));if(m.by===me)elim(nameOf(m.v));hud();break}
  case"end":players=m.players;finish(m.w===me,m.players,m.w);break;
  case"left":if(remotes[m.id]){scene.remove(remotes[m.id].g);delete remotes[m.id]}break}}
-
+$("b-admin-login").onclick=()=>{if(isCreator){$("creator-panel").classList.add("on");net({t:"adminPlayers"})}else{$("creator-login").classList.add("on");$("creator-status").textContent=""}};
+$("creator-close").onclick=()=>$("creator-login").classList.remove("on");
+$("creator-enter").onclick=()=>{if(!accountReady){openSocket();$("creator-status").textContent="Connecting to server...";return}net({t:"creatorLogin",creatorId:$("creator-id").value.trim()})};
+$("creator-recover").onclick=()=>{if(!accountReady){openSocket();$("creator-status").textContent="Connecting to server...";return}net({t:"creatorRecover",recoveryCode:$("creator-recovery").value.trim()})};
+$("copy-recovery-id").onclick=()=>{const el=$("recovery-new-id");el.focus();el.select();try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(el.value);else document.execCommand("copy");$("admin-status").textContent="Creator ID copied. Save it somewhere private."}catch(e){$("admin-status").textContent="Select the Creator ID field and copy it manually."}};
+$("admin-close").onclick=()=>$("creator-panel").classList.remove("on");
+$("admin-refresh").onclick=()=>net({t:"adminPlayers"});
+$("admin-player").onchange=adminPlayerInfo;
+$("admin-add").onclick=()=>sendAdminAction("adminAdjustCoins",{amount:Math.abs(+$("admin-amount").value||0)});
+$("admin-take").onclick=()=>sendAdminAction("adminAdjustCoins",{amount:-Math.abs(+$("admin-amount").value||0)});
+$("admin-grant").onclick=()=>sendAdminAction("adminSkin",{skin:+$("admin-skin").value,grant:true});
+$("admin-remove").onclick=()=>sendAdminAction("adminSkin",{skin:+$("admin-skin").value,grant:false});
+$("admin-reset").onclick=()=>{if(confirm("Reset this player's coins and skin inventory?"))sendAdminAction("adminReset")};
+function fillSkinSelect(id){const s=$(id);s.innerHTML="";SKINS.forEach((x,i)=>{const o=document.createElement("option");o.value=i;o.textContent=i+" — "+x.n;s.appendChild(o)})}
+fillSkinSelect("admin-skin");fillSkinSelect("admin-shop-skin");
+$("admin-shop-skin").onchange=()=>{const i=+$("admin-shop-skin").value;$("admin-price").value=shopConfig&&shopConfig.prices?shopConfig.prices[i]:SKINS[i].p;$("admin-enabled").checked=!(shopConfig&&shopConfig.enabled&&shopConfig.enabled[i]===false)};
+$("admin-save-shop").onclick=()=>{if(!isCreator)return;$("admin-status").textContent="Saving shop item...";net({t:"adminShop",skin:+$("admin-shop-skin").value,price:+$("admin-price").value,enabled:$("admin-enabled").checked})};
 // ---- input
 const keys={},joy={id:null,ox:0,oy:0,x:0,y:0},lk={id:null,x:0,y:0};let firing=false,fireEdge=false;
 const tz=$("touch"),jb=$("jb"),jk=$("jk"),sens=()=>(SV.sens||5)*.0011/(P.ads?Math.sqrt(WP[P.w].zoom):1);
@@ -695,6 +744,7 @@ document.addEventListener("touchend",e=>{const n=Date.now();if(S.on&&!S.paused&&
 document.addEventListener("touchmove",e=>{if(S.on&&!S.paused)e.preventDefault()},{passive:false});
 
 // ---- loop
+openSocket();
 let t0=performance.now(),time=0,sendT=0,lastTs="";const eye=new THREE.Vector3();
 function loop(){requestAnimationFrame(loop);const n=performance.now();let dt=Math.min(.05,(n-t0)/1000);t0=n;
  if(S.paused){R.render(scene,cam);return}
