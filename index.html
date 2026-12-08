@@ -77,9 +77,6 @@ html,body{height:100dvh}
 .pbox label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:9px 0;font-weight:700;font-size:15px}.pbox input[type=range]{width:55%;padding:0}.pbox select{font:700 16px "Arial Narrow",system-ui,sans-serif;background:#0f1822;color:#fff;border:2px solid #44586e;border-radius:8px;padding:6px}
 #hitm.hs:before,#hitm.hs:after{background:#ffd36b}
 #b-use{right:190px;bottom:16px;width:52px;height:52px}
-
-#auth{position:fixed;inset:0;z-index:60;background:rgba(5,8,12,.97);display:flex;align-items:center;justify-content:center;padding:18px;touch-action:pan-y}#auth .pbox{max-width:390px}#auth input{width:100%;margin:6px 0}#authmsg,#adminmsg{min-height:22px;color:#ffb4a8;font-size:14px}
-#admin{position:fixed;inset:0;z-index:55;background:rgba(5,8,12,.97);display:none;align-items:center;justify-content:center;padding:12px;touch-action:pan-y;overflow:auto}#admin.on{display:flex}#admin .pbox{max-width:520px;max-height:94dvh}#adminplayers{max-height:34vh;overflow:auto;text-align:left}#adminplayers div{background:#182432;padding:8px;border-radius:7px;margin:4px 0;cursor:pointer}#admin input{width:100%;margin:5px 0;font-size:16px}
 </style></head><body>
 <div id="touch"></div>
 <div id="hud">
@@ -91,8 +88,6 @@ html,body{height:100dvh}
 </div>
 <div id="ctl"><button id="b-fire" class="cb">FIRE</button><button id="b-rel" class="cb">RELOAD</button><button id="b-aim" class="cb">AIM</button><button id="b-jump" class="cb">JUMP</button><button id="b-crch" class="cb">CROUCH</button><button id="b-swap" class="cb">SWAP</button><button id="b-use" class="cb">USE</button></div><div id="jb"></div><div id="jk"></div>
 
-<div id="auth"><div class="pbox"><h2>ARENA STRIKE</h2><p>Sign in or create an account to save your coins and purchases.</p><input id="au" maxlength="16" autocomplete="username" placeholder="Username"><input id="ap" type="password" maxlength="72" autocomplete="current-password" placeholder="Password"><button class="btn pri" id="alogin">LOG IN</button><button class="btn" id="areg">CREATE ACCOUNT</button><div id="authmsg"></div></div></div>
-<div id="admin"><div class="pbox"><h2>CREATOR PANEL</h2><p>Manage player balances. Changes are saved permanently.</p><input id="admname" placeholder="Find player username"><button class="btn" id="admfind">FIND PLAYERS</button><div id="adminplayers"></div><input id="admid" type="hidden"><input id="admamount" type="number" step="1" placeholder="Coins to add (positive) or remove (negative)"><button class="btn pri" id="admapply">APPLY COIN CHANGE</button><div id="adminmsg"></div><button class="btn" id="admclose">CLOSE</button></div></div>
 <div id="menu">
   <div class="scr on" id="m-main"><h1>Arena Strike</h1>
     <p>Coins: <b id="c1">0</b> &nbsp;|&nbsp; First to 15 kills wins</p>
@@ -127,16 +122,9 @@ const touchDev=matchMedia("(pointer:coarse)").matches||"ontouchstart" in window;
 // ---- save data and skins
 const SKINS=[{n:"Stock",c:0x2a313a,p:0,m:.6},{n:"Crimson",c:0xb3202a,p:150,m:.7},{n:"Arctic",c:0xcfe8f5,p:200,m:.4},{n:"Gold",c:0xd4a72c,p:400,m:1},{n:"Neon mint",c:0x18e6a0,e:0x0a8f64,p:300,m:.5},{n:"Violet flame",c:0x7a3cff,e:0x3b12a8,p:500,m:.5}];
 const SV={coins:0,own:[0],eq:0,name:"",sens:5,vol:.8,mus:.35,q:touchDev?1:2,inst:0,wx:0};
-let accountToken=localStorage.getItem("as_token")||"",adminToken=localStorage.getItem("as_admin_token")||"",isCreator=false;
-try{const old=JSON.parse(localStorage.getItem("as_save")||"{}");Object.assign(SV,{sens:old.sens||5,vol:old.vol??.8,mus:old.mus??.35,q:old.q??(touchDev?1:2),inst:old.inst||0,wx:old.wx||0})}catch(e){}
-const persist=()=>{try{localStorage.setItem("as_save",JSON.stringify({sens:SV.sens,vol:SV.vol,mus:SV.mus,q:SV.q,inst:SV.inst,wx:SV.wx}))}catch(e){}};
-async function api(path,data,token){const r=await fetch(path,{method:data?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:data?JSON.stringify(data):undefined});const j=await r.json().catch(()=>({error:'Invalid server response.'}));if(!r.ok)throw new Error(j.error||'Request failed.');return j}
-function applyAccount(a){SV.accountId=a.id;SV.coins=a.coins|0;SV.own=Array.isArray(a.ownedSkins)?a.ownedSkins:[0];if(!SV.own.includes(0))SV.own.unshift(0);SV.eq=a.equippedSkin|0;SV.name=a.username||'';$('nm').value=SV.name;$('c1').textContent=SV.coins;applySkin()}
-async function refreshAccount(){const j=await api('/api/me',null,accountToken);applyAccount(j.account);return j.account}
-const earn=async n=>{try{const j=await api('/api/reward',{amount:n},accountToken);applyAccount(j.account)}catch(e){console.warn('Could not save reward:',e.message)}};
-async function authenticate(mode){const username=$('au').value.trim(),password=$('ap').value;if(!username||!password){$('authmsg').textContent='Enter a username and password.';return}$('alogin').disabled=$('areg').disabled=true;$('authmsg').textContent='Please wait...';try{const j=await api('/api/'+mode,{username,password});accountToken=j.token;localStorage.setItem('as_token',accountToken);applyAccount(j.account);$('auth').style.display='none';$('authmsg').textContent=''}catch(e){$('authmsg').textContent=e.message}finally{$('alogin').disabled=$('areg').disabled=false}}
-$('alogin').onclick=()=>authenticate('login');$('areg').onclick=()=>authenticate('register');$('ap').addEventListener('keydown',e=>{if(e.key==='Enter')authenticate('login')});
-(async()=>{if(accountToken){try{await refreshAccount();$('auth').style.display='none'}catch(e){localStorage.removeItem('as_token');accountToken='';$('auth').style.display='flex'}}if(adminToken){try{await api('/api/admin/players',{query:''},adminToken);isCreator=true}catch(e){localStorage.removeItem('as_admin_token');adminToken=''}}})();
+try{Object.assign(SV,JSON.parse(localStorage.getItem("as_save")||"{}"))}catch(e){}
+const persist=()=>{try{localStorage.setItem("as_save",JSON.stringify(SV))}catch(e){}};
+const earn=n=>{SV.coins+=n;persist();$("c1").textContent=SV.coins};
 
 // ---- renderer, lights, sky
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,touchDev?1.5:2));
@@ -357,7 +345,7 @@ function bld(c){const id=bldgs.length,T=c.t,w=c.w,d=c.d,bx=c.x,bz=c.z,hw=w/2,hd=
  }
  return B}
 function buildNav(){const nc=W>100?1.25:1,nx=Math.floor(W/nc),o=-W/2+nc/2,N={nc,nx,o,cell:new Array(nx*nx),X:[],Z:[],Y:[]},bk=new Array(nx*nx),fk=new Array(nx*nx),ci=v=>Math.max(0,Math.min(nx-1,Math.floor((v+W/2)/nc)));
- for(const b of boxes){if(!b.mv||b.e)continue;for(let j=ci(b.c-.5);j<=ci(b.d+.5);j++)for(let i=ci(b.a-.5);i<=ci(b.b+.5);i++)(bk[j*nx+i]||(bk[j*nx+i]=[])).push(b)}
+ for(const b of boxes){if(!b.mv||b.e||b.door)continue;for(let j=ci(b.c-.5);j<=ci(b.d+.5);j++)for(let i=ci(b.a-.5);i<=ci(b.b+.5);i++)(bk[j*nx+i]||(bk[j*nx+i]=[])).push(b)}
  for(const f of FL){if(!f.nav||f.nw)continue;for(let j=ci(f.c);j<=ci(f.d);j++)for(let i=ci(f.a);i<=ci(f.b);i++)(fk[j*nx+i]||(fk[j*nx+i]=[])).push(f)}
  for(let j=0;j<nx;j++)for(let i=0;i<nx;i++){const cx=o+i*nc,cz=o+j*nc,k=j*nx+i,hs=[0];for(const f of fk[k]||[]){if(cx<f.a||cx>f.b||cz<f.c||cz>f.d)continue;hs.push(f.st?stairH(f,cx,cz):f.y)}
   hs.sort((p,q)=>p-q);const ids=[];
@@ -391,7 +379,7 @@ const MAPS=[
  d:"Depot with offices, barracks, a warehouse with a mezzanine, and a command center with a roof.",
  B:[["k",0,0,2.6,12,2.6,0xb5452b],["k",-4,-3,6,2.6,2.6,0x2a6f97],["c",6,4,3,3,2],["c",-6,10,3,3,2],["c",6,-8,2.5,2.5,1.6],["b",8,-24,10,1,1.6],["b",-8,26,10,1,1.6],["o",-5,-14,1,1,1.1,0x7a2a22],["o",-4,-14.8,1,1,1.1,0x2d5a2d],["f",-30,0,.3,12,2.2],["f",30,0,.3,12,2.2],["t",-30,-26,2.4,2.4,8],["t",30,28,2.4,2.4,8]],
  BL:[{t:"office2",x:-18,z:-16,w:16,d:12,wall:"brick2",doors:[["s",1]],bal:"s",name:"HQ OFFICE"},{t:"barracks",x:20,z:-16,w:18,d:9,wall:"conc",doors:[["s",-6],["n",6]],name:"BARRACKS"},{t:"warehouse",x:-20,z:18,w:24,d:14,wall:"metal",doors:[["n",-3],["e",0]],name:"WAREHOUSE",wsp:5},{t:"command2",x:20,z:18,w:14,d:14,wall:"conc",doors:[["w",0]],bal:"s",name:"COMMAND"}],
- R:[[0,26,70,6],[-27,0,6,70]],S:[[-31,-3],[31,-3],[0,-31],[0,5],[-10,-32],[12,-32],[32,6],[-32,32]],T:10},
+ R:[[0,26,70,6],[-27,0,6,70]],S:[[-31,-3],[31,-3],[0,-31],[10,8],[-10,-32],[12,-32],[32,6],[-32,32]],T:10},
 {n:"Outpost",sz:"LARGE",W:120,bots:7,fl:2,fog:0xd9c7a8,fn:40,ff:170,sk:["#4a6fa5","#e8c9a0"],cl:.7,sun:0xffd9a0,sp:[40,30,-20],pv:"#8c7b5c",gs:{base:[150,130,96],grass:2,tr:0},
  d:"Huge desert outpost: warehouses, a central command building, offices and barracks. Long sightlines.",
  B:[["k",-15,-10,12,2.6,2.6,0xb5452b],["k",-15,-14,12,2.6,2.6,0x2a6f97],["k",15,12,12,2.6,2.6,0xd0a030],["k",20,-20,2.6,12,2.6,0x2a6f97],["k",-50,4,2.6,14,2.6,0x5a7a3a],["k",50,-6,2.6,14,2.6,0xd0a030],["t",-54,-54,2.4,2.4,9],["t",54,54,2.4,2.4,9],["t",-54,54,2.4,2.4,9],["t",54,-54,2.4,2.4,9],["f",-24,-4,16,.3,2.4],["f",24,8,16,.3,2.4],["b",-10,-22,8,1,1.4],["b",10,24,8,1,1.4],["b",-30,10,1,8,1.4],["b",30,-10,1,8,1.4],["c",-28,-18,3,3,2],["c",28,18,3,3,2],["c",-5,12,3,3,1.6],["o",12,-8,1,1,1.1,0x7a2a22],["o",-12,8,1,1,1.1,0x2d5a2d],["o",44,20,1,1,1.1,0x7a2a22]],
@@ -618,10 +606,15 @@ function begin(mode,idx,map){S.mode=mode;S.k=S.d=0;S.t=0;S.over=false;S.paused=f
 
 // ---- menus
 const scr=id=>{document.querySelectorAll(".scr").forEach(e=>e.classList.toggle("on",e.id===id));$("menu").style.display="flex";$("ctl").style.display="none";$("b-pause").style.display="none";S.on=false;S.paused=false;if(document.pointerLockElement)document.exitPointerLock()};
-async function shop(){$("c2").textContent=SV.coins;const el=$("items");el.innerHTML="";SKINS.forEach((s,i)=>{const own=SV.own.includes(i),d=document.createElement("div");d.className="it";d.innerHTML='<div class="sw" style="background:linear-gradient(135deg,#'+hex(s.c)+',#'+hex(s.e||s.c)+')"></div><b>'+s.n+"</b>";const b=document.createElement("button");b.className="btn";if(SV.eq===i){b.textContent="Equipped";b.disabled=true}else if(own){b.textContent="Equip";b.onclick=async()=>{try{const j=await api('/api/shop/equip',{skinId:i},accountToken);applyAccount(j.account);shop()}catch(e){alert(e.message)}}}else{b.textContent=isCreator?'FREE (CREATOR)':s.p+" coins";b.disabled=!isCreator&&SV.coins<s.p;b.onclick=async()=>{try{const j=await api('/api/shop/buy',{skinId:i},isCreator?adminToken:accountToken);applyAccount(j.account);shop()}catch(e){alert(e.message)}}}d.appendChild(b);el.appendChild(d)})}
+function shop(){$("c2").textContent=SV.coins;const el=$("items");el.innerHTML="";SKINS.forEach((s,i)=>{const own=SV.own.includes(i),d=document.createElement("div");d.className="it";
+ d.innerHTML='<div class="sw" style="background:linear-gradient(135deg,#'+hex(s.c)+',#'+hex(s.e||s.c)+')"></div><b>'+s.n+"</b>";
+ const b=document.createElement("button");b.className="btn";
+ if(SV.eq===i){b.textContent="Equipped";b.disabled=true}else if(own){b.textContent="Equip";b.onclick=()=>{SV.eq=i;persist();applySkin();shop()}}
+ else{b.textContent=s.p+" coins";b.disabled=SV.coins<s.p;b.onclick=()=>{SV.coins-=s.p;SV.own.push(i);SV.eq=i;persist();applySkin();shop();$("c1").textContent=SV.coins}}
+ d.appendChild(b);el.appendChild(d)})}
 $("b-shop").onclick=()=>{shop();scr("m-shop")};$("b-sback").onclick=()=>scr("m-main");
-$("nm").value=SV.name;$("nm").readOnly=true;$("nm").placeholder="Account username";$("c1").textContent=SV.coins;applySkin();
-const pname=()=>($("nm").value.trim()||SV.name||"Player").slice(0,12),tryFS=()=>goFS();
+$("nm").value=SV.name;$("nm").oninput=e=>{SV.name=e.target.value;persist()};$("c1").textContent=SV.coins;applySkin();
+const pname=()=>($("nm").value.trim()||"Player").slice(0,12),tryFS=()=>goFS();
 $("b-solo").onclick=()=>{tryFS();clearRemotes();mapCards();scr("m-maps")};$("b-mback").onclick=()=>scr("m-main");
 function finish(win,players,wid){S.over=true;let t;
  if(S.mode==="solo"){t=win?"You won the match":"Match over";$("plist2").innerHTML="";$("ec").textContent=win?"+50 coins for the win.":""}
@@ -633,7 +626,7 @@ $("b-cont").onclick=()=>{if(S.mode==="online"&&ws&&ws.readyState===1){S.mode="lo
 let ws=null,me=0,players=[],host=0;
 const nameOf=id=>(players.find(p=>p.id===id)||{}).name;
 const net=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
-function connect(first){if(!accountToken){$("auth").style.display="flex";return}first.auth=accountToken;$("st1").textContent="Connecting...";
+function connect(first){$("st1").textContent="Connecting...";
  let w;try{w=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host)}catch(e){return noServer()}
  ws=w;w.onopen=()=>{$("st1").textContent="";net(first)};w.onerror=noServer;w.onmessage=e=>onMsg(JSON.parse(e.data));
  w.onclose=()=>{if(S.mode==="online"||$("m-lobby").classList.contains("on")){clearRemotes();S.mode="menu";scr("m-main");$("st1").textContent="Disconnected from the server."}ws=null}}
@@ -655,11 +648,8 @@ function onMsg(m){switch(m.t){
  case"hit":hurt(m.dmg,nameOf(m.from)||"a player",m.from);break;
  case"k":{players=m.players;const mine=players.find(p=>p.id===me);if(mine){S.k=mine.k;S.d=mine.d}feed(nameOf(m.by)+" eliminated "+nameOf(m.v));if(m.by===me){earn(10);elim(nameOf(m.v))}hud();break}
  case"end":players=m.players;finish(m.w===me,m.players,m.w);break;
- case"account":if(m.account)applyAccount(m.account);break;case"left":if(remotes[m.id]){scene.remove(remotes[m.id].g);delete remotes[m.id]}break}}
+ case"left":if(remotes[m.id]){scene.remove(remotes[m.id].g);delete remotes[m.id]}break}}
 
- // ---- hidden creator panel. The key is checked by the server and is never embedded in this file.
- let titleTaps=0,titleTapTimer=0;document.querySelector('#m-main h1').addEventListener('click',()=>{titleTaps++;clearTimeout(titleTapTimer);titleTapTimer=setTimeout(()=>titleTaps=0,1800);if(titleTaps>=5){titleTaps=0;if(isCreator){$('admin').classList.add('on');return}const key=prompt('Creator access key');if(!key)return;(async()=>{try{const j=await api('/api/admin/login',{key},accountToken);adminToken=j.token;localStorage.setItem('as_admin_token',adminToken);isCreator=true;alert('Creator access enabled. Tap the title five times to open the panel. Your shop purchases are free.');shop()}catch(e){alert(e.message)}})()}});
- $('admclose').onclick=()=>$('admin').classList.remove('on');$('admfind').onclick=async()=>{try{const j=await api('/api/admin/players',{query:$('admname').value},adminToken);$('adminplayers').innerHTML='';j.players.forEach(p=>{const d=document.createElement('div');d.textContent=p.username+' — '+p.coins+' coins';d.onclick=()=>{$('admid').value=p.id;$('admname').value=p.username;$('adminmsg').textContent='Selected '+p.username};$('adminplayers').appendChild(d)})}catch(e){$('adminmsg').textContent=e.message}};$('admapply').onclick=async()=>{const id=Number($('admid').value),amount=Number($('admamount').value);if(!id||!Number.isInteger(amount)||amount===0){$('adminmsg').textContent='Select a player and enter a non-zero whole number.';return}try{const j=await api('/api/admin/coins',{userId:id,amount},adminToken);$('adminmsg').textContent='Updated '+j.username+' to '+j.coins+' coins.';if(String(id)===String(SV.accountId))refreshAccount();$('admfind').click()}catch(e){$('adminmsg').textContent=e.message}};
 // ---- input
 const keys={},joy={id:null,ox:0,oy:0,x:0,y:0},lk={id:null,x:0,y:0};let firing=false,fireEdge=false;
 const tz=$("touch"),jb=$("jb"),jk=$("jk"),sens=()=>(SV.sens||5)*.0011/(P.ads?Math.sqrt(WP[P.w].zoom):1);
