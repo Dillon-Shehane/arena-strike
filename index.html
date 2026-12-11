@@ -214,7 +214,7 @@ function rail(x0,x1,z0,z1,y0,hgt){const w=x1-x0,d=z1-z0;mbox("rail",(x0+x1)/2,y0
 function stairs(x0,z0,w,L,dir,y0,rise,n,key){const hz=dir==="px"||dir==="nx",a=x0,b=hz?x0+L:x0+w,c=z0,d=hz?z0+w:z0+L;
  for(let i=0;i<n;i++){const u0=i*L/n,u1=(i+1)*L/n,top=y0+(i+1)*rise/n;let sa,sb,sc_,sd;
   if(dir==="px"){sa=a+u0;sb=a+u1;sc_=c;sd=d}else if(dir==="nx"){sa=b-u1;sb=b-u0;sc_=c;sd=d}else if(dir==="pz"){sa=a;sb=b;sc_=c+u0;sd=c+u1}else{sa=a;sb=b;sc_=d-u1;sd=d-u0}
-  mbox(key,(sa+sb)/2,(y0+top)/2,(sc_+sd)/2,sb-sa,top-y0,sd-sc_,2);boxes.push({a:sa,b:sb,c:sc_,d:sd,y0,y1:top,x:(sa+sb)/2,z:(sc_+sd)/2,mv:false,rt:true,e:false,mat:key});
+  mbox(key,(sa+sb)/2,(y0+top)/2,(sc_+sd)/2,sb-sa,top-y0,sd-sc_,2);boxes.push({a:sa,b:sb,c:sc_,d:sd,y0,y1:top,x:(sa+sb)/2,z:(sc_+sd)/2,mv:true,rt:true,e:false,mat:key,stp:true});
   const px=(sa+sb)/2,pz=(sc_+sd)/2,top2=top+.9;if(hz){mbox("steel",px,top2,c-.05,sb-sa+.02,.05,.05,1);mbox("steel",px,top2,d+.05,sb-sa+.02,.05,.05,1)}else{mbox("steel",a-.05,top2,pz,.05,.05,sd-sc_+.02,1);mbox("steel",b+.05,top2,pz,.05,.05,sd-sc_+.02,1)}}
  FL.push({a,b,c,d,st:{dir,y0,rise,n,L},nav:true,mat:key});
  const top=y0+rise+1;if(hz){addC(a,b,c-.12,c,y0,top,{rt:false,mat:"metal"});addC(a,b,d,d+.12,y0,top,{rt:false,mat:"metal"})}else{addC(a-.12,a,c,d,y0,top,{rt:false,mat:"metal"});addC(b,b+.12,c,d,y0,top,{rt:false,mat:"metal"})}}
@@ -226,7 +226,7 @@ function stepY(o,dt){const g=groundAt(o.x,o.z,o.y);
   o.vy-=14*dt;o.y+=o.vy*dt;if(o.vy>0){const c=ceilAt(o.x,o.z,o.y);if(o.y+1.75>c){o.y=c-1.75;o.vy=0}}
   if(o.y<=g&&o.vy<=0){const imp=-o.vy;o.y=g;o.vy=0;o.gr=true;return imp}o.gr=false;return 0}
  o.y=g;o.vy=0;o.gr=true;return 0}
-function resolve(o,r){const fy=o.y||0;for(let i=0;i<boxes.length;i++){const b=boxes[i];if(!b.mv||fy+.35>=b.y1||fy+1.7<=b.y0)continue;const cx=clamp(o.x,b.a,b.b),cz=clamp(o.z,b.c,b.d),dx=o.x-cx,dz=o.z-cz,d2=dx*dx+dz*dz;
+function resolve(o,r){const fy=o.y||0;for(let i=0;i<boxes.length;i++){const b=boxes[i];if(!b.mv||fy+(b.stp?.5:.35)>=b.y1||fy+1.7<=b.y0)continue;const cx=clamp(o.x,b.a,b.b),cz=clamp(o.z,b.c,b.d),dx=o.x-cx,dz=o.z-cz,d2=dx*dx+dz*dz;
  if(d2<r*r){if(d2>1e-6){const d=Math.sqrt(d2);o.x+=dx/d*(r-d);o.z+=dz/d*(r-d)}else{const l=o.x-b.a,rr=b.b-o.x,u=o.z-b.c,dd=b.d-o.z,m=Math.min(l,rr,u,dd);if(m===l)o.x=b.a-r;else if(m===rr)o.x=b.b+r;else if(m===u)o.z=b.c-r;else o.z=b.d+r}}}
  const L=W/2-1;o.x=clamp(o.x,-L,L);o.z=clamp(o.z,-L,L)}
 const inBox=(x,z,r,y)=>{y=y||0;return boxes.some(k=>k.mv&&x>k.a-r&&x<k.b+r&&z>k.c-r&&z<k.d+r&&y+.35<k.y1&&y+1.7>k.y0)};
@@ -282,7 +282,7 @@ function bld(c){const id=bldgs.length,T=c.t,w=c.w,d=c.d,bx=c.x,bz=c.z,hw=w/2,hd=
   if(k===0)for(const dr of c.doors||[])if(dr[0]===s)ops.push({c:cen(s,dr[1]),w:2.2,s:0,hd:2.3,door:true});
   if(c.bal&&k===1&&s===c.bal)ops.push({c:cen(s,c.bo||0),w:2.2,s:0,hd:2.3});
   for(const br of c.breach||[])if(br[0]===s&&br[1]===k)ops.push({c:cen(s,br[2]),w:2.6,s:0,hd:2.8});
-  for(let p=-Ls/2+3;p<=Ls/2-3+.01;p+=c.wsp||4.2){const cc=cen(s,p);if(ops.some(o=>Math.abs(o.c-cc)<2.5))continue;if(T==="warehouse")ops.push({c:cc,w:1.6,s:3.4,hd:4.6,glass:true});else ops.push({c:cc,w:1.4,s:.9,hd:2.2,glass:true})}
+  {const stp=c.wsp||4.2,nw=Math.floor((Ls-6)/stp)+1;for(let kk=0;kk<nw;kk++){const p=(kk-(nw-1)/2)*stp,cc=cen(s,p);if(ops.some(o=>Math.abs(o.c-cc)<2.5))continue;if(T==="warehouse")ops.push({c:cc,w:1.6,s:3.4,hd:4.6,glass:true});else ops.push({c:cc,w:1.4,s:.9,hd:2.2,glass:true})}}
   ops.sort((a,b)=>a.c-b.c);const y0=k*H,wa=s==="n"?[x0-.2,z0,x1+.2,z0]:s==="s"?[x0-.2,z1,x1+.2,z1]:s==="w"?[x0,z0+.2,x0,z1-.2]:[x1,z0+.2,x1,z1-.2];
   AOY=y0;wallLine(wk,wa[0],wa[1],wa[2],wa[3],y0,H,.4,ops,wk==="metal"?"metal":"conc",c.dleaf||"steel")}}
  // exterior details
@@ -335,7 +335,7 @@ function bld(c){const id=bldgs.length,T=c.t,w=c.w,d=c.d,bx=c.x,bz=c.z,hw=w/2,hd=
   AOY=FH;table(bx-1,bz+3,FH+.02,3,1.2);for(let i=-1;i<=1;i++){comp(bx-1+i,bz+3.2,FH+.02);chair(bx-1+i,bz+4.2,FH+.02)}panel(x0+.25,FH+1.5,bz+5,1);poster(bx,FH+1.6,z1-.25,0);desk(bx+5.2,bz+4.5,FH+.02,1);comp(bx+5.2,bz+4.5,FH+.02);cabinet(x1-.5,bz+2,FH+.02,1);
   for(const lx of[-5,0,5])lamp2(lx,-2,0),lamp2(lx,4,0),lamp2(lx,4,1);
  }else if(T==="storage"){
-  AOY=0;for(let i=0;i<3;i++)shelf(bx-3+i*3,bz-2,.04,0,2.8);crateStack(bx+3,bz+2.2,.04,2);crateStack(bx-3.5,bz+2.4,.04,1,"crate2");sbox("crate",bx,bz+2.4,1,1,.04,1,{mat:"wood",walk:true},1.2);table(x1-1.2,bz+2.4,.04,.9,2);poster(x0+.25,1.6,bz,1);lamp2(-3,0,0);lamp2(3,0,0)
+  AOY=0;for(let i=0;i<3;i++)shelf(bx-3+i*3,bz-2,.04,0,2.8);crateStack(bx+3,bz+2.2,.04,2);crateStack(bx-3.5,bz+2.4,.04,1,"crate2");table(x1-1.2,bz+2.4,.04,.9,2);poster(x0+.25,1.6,bz,1);lamp2(-3,0,0);lamp2(3,0,0)
  }else if(T==="guard"){
   AOY=0;desk(bx-.8,bz-1.4,.04);comp(bx-.8,bz-1.5,.04);chair(bx-.8,bz-.6,.04);locker(x0+.4,bz+.8,.04,1);cabinet(x1-.5,bz-1.8,.04,1);panel(x1-.25,1.5,bz+1,1);lamp2(0,0,0)
  }
@@ -344,17 +344,17 @@ function bld(c){const id=bldgs.length,T=c.t,w=c.w,d=c.d,bx=c.x,bz=c.z,hw=w/2,hd=
   const yt=top+.3;rail(x0-.3,x1+.3,z0-.3,z0-.2,yt,.9);rail(x0-.3,x1+.3,z1+.2,z1+.3,yt,.9);rail(x0-.3,x0-.2,z0-.3,z1+.3,yt,.9);rail(x1+.2,x1+.3,z0-.3,z1+.3,yt,.9);rail(bx+1.4,bx+1.5,z0+2.75,z0+4.95,yt+.02,1);
  }
  return B}
-function buildNav(){const nc=W>100?1.25:1,nx=Math.floor(W/nc),o=-W/2+nc/2,N={nc,nx,o,cell:new Array(nx*nx),X:[],Z:[],Y:[]},bk=new Array(nx*nx),fk=new Array(nx*nx),ci=v=>Math.max(0,Math.min(nx-1,Math.floor((v+W/2)/nc)));
+function buildNav(){const nc=W>100?.9:.75,nx=Math.floor(W/nc),o=-W/2+nc/2,N={nc,nx,o,cell:new Array(nx*nx),X:[],Z:[],Y:[]},bk=new Array(nx*nx),fk=new Array(nx*nx),ci=v=>Math.max(0,Math.min(nx-1,Math.floor((v+W/2)/nc)));
  for(const b of boxes){if(!b.mv||b.e||b.door)continue;for(let j=ci(b.c-.5);j<=ci(b.d+.5);j++)for(let i=ci(b.a-.5);i<=ci(b.b+.5);i++)(bk[j*nx+i]||(bk[j*nx+i]=[])).push(b)}
  for(const f of FL){if(!f.nav||f.nw)continue;for(let j=ci(f.c);j<=ci(f.d);j++)for(let i=ci(f.a);i<=ci(f.b);i++)(fk[j*nx+i]||(fk[j*nx+i]=[])).push(f)}
  for(let j=0;j<nx;j++)for(let i=0;i<nx;i++){const cx=o+i*nc,cz=o+j*nc,k=j*nx+i,hs=[0];for(const f of fk[k]||[]){if(cx<f.a||cx>f.b||cz<f.c||cz>f.d)continue;hs.push(f.st?stairH(f,cx,cz):f.y)}
   hs.sort((p,q)=>p-q);const ids=[];
   for(const h of hs.filter((v,ii)=>ii===hs.length-1||hs[ii+1]-v>=.12)){let ok=true;for(const h2 of hs)if(h2>h+.3&&h2-h<1.9){ok=false;break}if(!ok)continue;
-   for(const b of bk[k]||[]){if(h+.35>=b.y1||h+1.7<=b.y0)continue;const dx=Math.max(b.a-cx,0,cx-b.b),dz=Math.max(b.c-cz,0,cz-b.d);if(dx*dx+dz*dz<.16){ok=false;break}}
+   for(const b of bk[k]||[]){if(h+(b.stp?.5:.35)>=b.y1||h+1.7<=b.y0)continue;const dx=Math.max(b.a-cx,0,cx-b.b),dz=Math.max(b.c-cz,0,cz-b.d);if(dx*dx+dz*dz<.09){ok=false;break}}
    if(ok){ids.push(N.X.length);N.X.push(cx);N.Z.push(cz);N.Y.push(h)}}
   N.cell[k]=ids}
  N.G=new Float32Array(N.X.length);N.Pa=new Int32Array(N.X.length);N.St=new Int32Array(N.X.length);N.Cl=new Uint8Array(N.X.length);N.stamp=0;return N}
-function nearNode(x,z,y){const N=NAV,ix=Math.floor((x+W/2)/N.nc),iz=Math.floor((z+W/2)/N.nc);let best=-1,bs=1e9;for(let r=0;r<=2&&best<0;r++)for(let j=iz-r;j<=iz+r;j++)for(let i=ix-r;i<=ix+r;i++){if(i<0||j<0||i>=N.nx||j>=N.nx)continue;for(const id of N.cell[j*N.nx+i]){const dy=Math.abs(N.Y[id]-y);if(dy>1.7)continue;const sc=dy*3+Math.hypot(N.X[id]-x,N.Z[id]-z);if(sc<bs){bs=sc;best=id}}}return best}
+function nearNode(x,z,y){const N=NAV,ix=Math.floor((x+W/2)/N.nc),iz=Math.floor((z+W/2)/N.nc);let best=-1,bs=1e9;for(let r=0;r<=3&&best<0;r++)for(let j=iz-r;j<=iz+r;j++)for(let i=ix-r;i<=ix+r;i++){if(i<0||j<0||i>=N.nx||j>=N.nx)continue;for(const id of N.cell[j*N.nx+i]){const dy=Math.abs(N.Y[id]-y);if(dy>1.7)continue;const sc=dy*3+Math.hypot(N.X[id]-x,N.Z[id]-z);if(sc<bs){bs=sc;best=id}}}return best}
 function nbrs(id,fn){const N=NAV,x=N.X[id],z=N.Z[id],y=N.Y[id],ix=Math.round((x-N.o)/N.nc),iz=Math.round((z-N.o)/N.nc);
  const has=(i,j)=>{if(i<0||j<0||i>=N.nx||j>=N.nx)return false;for(const q of N.cell[j*N.nx+i])if(Math.abs(N.Y[q]-y)<=.75)return true;return false};
  for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const i=ix+di,j=iz+dj;if(i<0||j<0||i>=N.nx||j>=N.nx)continue;if(di&&dj&&!(has(ix+di,iz)&&has(ix,iz+dj)))continue;for(const q of N.cell[j*N.nx+i])if(Math.abs(N.Y[q]-y)<=.75)fn(q,di&&dj?1.414:1)}}
@@ -378,12 +378,12 @@ const MAPS=[
 {n:"Depot",sz:"MEDIUM",W:70,bots:6,fl:1,fog:0xbcd3e4,fn:28,ff:95,sk:["#3f78bd","#9cc3e6"],cl:.85,sun:0xfff0d8,sp:[22,38,14],pv:"#7d8388",gs:{base:[122,128,132],grass:1,tr:1},
  d:"Depot with offices, barracks, a warehouse with a mezzanine, and a command center with a roof.",
  B:[["k",0,0,2.6,12,2.6,0xb5452b],["k",-4,-3,6,2.6,2.6,0x2a6f97],["c",6,4,3,3,2],["c",-6,10,3,3,2],["c",6,-8,2.5,2.5,1.6],["b",8,-24,10,1,1.6],["b",-8,26,10,1,1.6],["o",-5,-14,1,1,1.1,0x7a2a22],["o",-4,-14.8,1,1,1.1,0x2d5a2d],["f",-30,0,.3,12,2.2],["f",30,0,.3,12,2.2],["t",-30,-26,2.4,2.4,8],["t",30,28,2.4,2.4,8]],
- BL:[{t:"office2",x:-18,z:-16,w:16,d:12,wall:"brick2",doors:[["s",1]],bal:"s",name:"HQ OFFICE"},{t:"barracks",x:20,z:-16,w:18,d:9,wall:"conc",doors:[["s",-6],["n",6]],name:"BARRACKS"},{t:"warehouse",x:-20,z:18,w:24,d:14,wall:"metal",doors:[["n",-3],["e",0]],name:"WAREHOUSE",wsp:5},{t:"command2",x:20,z:18,w:14,d:14,wall:"conc",doors:[["w",0]],bal:"s",name:"COMMAND"}],
+ BL:[{t:"office2",x:-18,z:-16,w:16,d:12,wall:"brick2",doors:[["s",1]],bal:"s",name:"HQ OFFICE"},{t:"barracks",x:20,z:-16,w:18,d:9,wall:"conc",doors:[["s",6],["n",6]],name:"BARRACKS"},{t:"warehouse",x:-20,z:18,w:24,d:14,wall:"metal",doors:[["n",-3],["e",0]],name:"WAREHOUSE",wsp:5},{t:"command2",x:20,z:18,w:14,d:14,wall:"conc",doors:[["w",0]],bal:"s",name:"COMMAND"}],
  R:[[0,26,70,6],[-27,0,6,70]],S:[[-31,-3],[31,-3],[0,-31],[10,8],[-10,-32],[12,-32],[32,6],[-32,32]],T:10},
 {n:"Outpost",sz:"LARGE",W:120,bots:7,fl:2,fog:0xd9c7a8,fn:40,ff:170,sk:["#4a6fa5","#e8c9a0"],cl:.7,sun:0xffd9a0,sp:[40,30,-20],pv:"#8c7b5c",gs:{base:[150,130,96],grass:2,tr:0},
  d:"Huge desert outpost: warehouses, a central command building, offices and barracks. Long sightlines.",
  B:[["k",-15,-10,12,2.6,2.6,0xb5452b],["k",-15,-14,12,2.6,2.6,0x2a6f97],["k",15,12,12,2.6,2.6,0xd0a030],["k",20,-20,2.6,12,2.6,0x2a6f97],["k",-50,4,2.6,14,2.6,0x5a7a3a],["k",50,-6,2.6,14,2.6,0xd0a030],["t",-54,-54,2.4,2.4,9],["t",54,54,2.4,2.4,9],["t",-54,54,2.4,2.4,9],["t",54,-54,2.4,2.4,9],["f",-24,-4,16,.3,2.4],["f",24,8,16,.3,2.4],["b",-10,-22,8,1,1.4],["b",10,24,8,1,1.4],["b",-30,10,1,8,1.4],["b",30,-10,1,8,1.4],["c",-28,-18,3,3,2],["c",28,18,3,3,2],["c",-5,12,3,3,1.6],["o",12,-8,1,1,1.1,0x7a2a22],["o",-12,8,1,1,1.1,0x2d5a2d],["o",44,20,1,1,1.1,0x7a2a22]],
- BL:[{t:"warehouse",x:-36,z:-32,w:26,d:16,wall:"metal",doors:[["s",-4],["e",0]],name:"WAREHOUSE A",wsp:5},{t:"warehouse",x:38,z:34,w:24,d:14,wall:"metal",doors:[["n",3],["w",0]],name:"WAREHOUSE B",wsp:5},{t:"command2",x:0,z:2,w:14,d:14,wall:"conc",doors:[["s",0],["e",0]],bal:"s",name:"COMMAND"},{t:"office2",x:-40,z:28,w:16,d:12,wall:"brick",doors:[["e",0]],bal:"s",name:"OFFICE"},{t:"abandoned",x:42,z:-30,w:14,d:10,wall:"brickw",floor:"conc",floor2:"conc",doors:[["w",0]],breach:[["s",0,3],["n",1,-2]],name:"RUIN"},{t:"barracks",x:-6,z:-46,w:18,d:9,wall:"conc",doors:[["s",-6],["n",6]],name:"BARRACKS 1"},{t:"barracks",x:10,z:46,w:18,d:9,wall:"brick2",doors:[["n",-4]],name:"BARRACKS 2"},{t:"storage",x:-22,z:14,w:12,d:8,wall:"conc",doors:[["s",0]],name:"STORAGE"},{t:"guard",x:-52,z:-12,w:6,d:6,wall:"brick2",doors:[["e",0]],name:"GUARD"}],
+ BL:[{t:"warehouse",x:-36,z:-32,w:26,d:16,wall:"metal",doors:[["s",-4],["e",0]],name:"WAREHOUSE A",wsp:5},{t:"warehouse",x:38,z:34,w:24,d:14,wall:"metal",doors:[["n",3],["w",0]],name:"WAREHOUSE B",wsp:5},{t:"command2",x:0,z:2,w:14,d:14,wall:"conc",doors:[["s",0],["e",0]],bal:"s",name:"COMMAND"},{t:"office2",x:-40,z:28,w:16,d:12,wall:"brick",doors:[["e",0]],bal:"s",name:"OFFICE"},{t:"abandoned",x:42,z:-30,w:14,d:10,wall:"brickw",floor:"conc",floor2:"conc",doors:[["w",0]],breach:[["s",0,3],["n",1,-2]],name:"RUIN"},{t:"barracks",x:-6,z:-46,w:18,d:9,wall:"conc",doors:[["s",6],["n",6]],name:"BARRACKS 1"},{t:"barracks",x:10,z:46,w:18,d:9,wall:"brick2",doors:[["n",6],["s",6]],name:"BARRACKS 2"},{t:"storage",x:-22,z:14,w:12,d:8,wall:"conc",doors:[["s",0]],name:"STORAGE"},{t:"guard",x:-52,z:-12,w:6,d:6,wall:"brick2",doors:[["e",0]],name:"GUARD"}],
  R:[[0,-24,120,7],[24,0,7,120]],S:[[-54,-30],[54,30],[-54,28],[54,-24],[0,-58],[0,58],[-28,-56],[30,56]],T:16}];
 function skyline(i){const t=ctex(256,(g,s)=>{g.clearRect(0,0,s,s);g.fillStyle="rgba(70,82,94,.9)";let x=0;
  if(i===2){g.beginPath();g.moveTo(0,s);for(let k=0;k<=16;k++)g.lineTo(k*16,s-40-Math.random()*70);g.lineTo(s,s);g.fill()}
@@ -703,7 +703,7 @@ const PL=[new THREE.PointLight(0xffe2b0,0,10,2),new THREE.PointLight(0xffe2b0,0,
 function applyWeather(){const m=SV.wx||0;wxMode=m;scene.fog.color.setHex([MAP.fog,0xaab2b8,0xcfd6da,0x8f979d][m]);scene.fog.near=[MAP.fn,MAP.fn*.5,3,MAP.fn*.4][m];scene.fog.far=[MAP.ff,MAP.ff*.7,45,MAP.ff*.55][m];sunB=[1.25,.55,.35,.4][m];hemiB=[.8,.9,.85,.8][m];skyM.color.setHex([0xffffff,0xb8bec4,0xd8dcdf,0x9aa2a8][m])}
 function surfOf(e,x,z){if(e){const m=e.mat;return m==="tile"?"tile":(m==="wfloor"||m==="wood")?"wood":m==="carpet"?"soft":(m==="metal"||m==="steel")?"metal":"conc"}for(const r of roadRects)if(Math.abs(x-r[0])<r[2]/2&&Math.abs(z-r[1])<r[3]/2)return"conc";return"dirt"}
 function inBld(x,z,y){for(const b of bldgs)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&y<b.top+.1)return b;return null}
-function pathTo(b,goal,dt){if(b.goal!==goal||b.pathT<=0||!b.path){if(PF<2){PF++;b.goal=goal;const s0=nearNode(b.x,b.z,b.y);b.path=astar(s0,goal,4500);b.pi=0;b.pathT=1.2+rnd()*.6}else if(!b.path)return null}
+function pathTo(b,goal,dt){if(b.goal!==goal||b.pathT<=0||!b.path){if(PF<2){PF++;b.goal=goal;const s0=nearNode(b.x,b.z,b.y);b.path=astar(s0,goal,9000);b.pi=0;b.pathT=1.2+rnd()*.6}else if(!b.path)return null}
  b.pathT-=dt;const p=b.path;if(!p||b.pi>=p.length)return null;const N=NAV;let id=p[b.pi];
  while(b.pi<p.length-1&&Math.hypot(N.X[id]-b.x,N.Z[id]-b.z)<.6&&Math.abs(N.Y[id]-b.y)<1.1){b.pi++;id=p[b.pi]}
  const tx=N.X[id]-b.x,tz=N.Z[id]-b.z,d=Math.hypot(tx,tz);if(d<.35&&b.pi>=p.length-1)return null;return[tx/(d||1),tz/(d||1)]}
