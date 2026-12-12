@@ -91,18 +91,28 @@ html,body{height:100dvh}
 <div id="menu">
   <div class="scr on" id="m-main"><h1>Arena Strike</h1>
     <p>Coins: <b id="c1">0</b> &nbsp;|&nbsp; First to 15 kills wins</p>
+    <p id="who"></p><button class="btn" id="b-acct" style="min-width:0;padding:7px 18px;font-size:16px"></button>
     <div class="row"><input id="nm" maxlength="12" placeholder="Your name"></div>
     <button class="btn pri" id="b-solo">Solo vs bots</button>
     <button class="btn" id="b-create">Create room</button>
     <div class="row"><input id="jc" maxlength="4" placeholder="CODE" style="text-transform:uppercase;width:100px"><button class="btn" id="b-join" style="min-width:110px">Join</button></div>
     <button class="btn" id="b-shop">Gun shop</button>
+    <button class="btn" id="b-admin" style="display:none">Admin panel</button>
     <p>Look sensitivity <input type="range" id="sens" min="1" max="10" style="width:150px;padding:0"></p>
     <div class="st" id="st1"></div>
     <p>For true full screen on iPhone: open this page in Safari, tap Share, then Add to Home Screen.</p>
     <p>Phone: left thumb moves, right thumb aims. FIRE, RELOAD, AIM, JUMP, CROUCH and SWAP are on the right.<br>Computer: WASD, mouse, click to shoot. Kills earn 10 coins, a match win earns 50.</p>
   </div>
   <div class="scr" id="m-maps" style="max-width:780px"><h2>Choose a map</h2><div id="mapcards"></div><button class="btn" id="b-mback">Back</button></div>
-  <div class="scr" id="m-shop"><h2>Gun shop</h2><p>Coins: <b id="c2">0</b></p><div id="items"></div><button class="btn" id="b-sback">Back</button></div>
+  <div class="scr" id="m-shop"><h2>Gun shop</h2><p>Coins: <b id="c2">0</b></p><div class="st" id="sh-st"></div><div id="items"></div><button class="btn" id="b-sback">Back</button></div>
+  <div class="scr" id="m-acct"><h2>Account</h2><p>Make an account to keep your coins and gun skins on any device.</p>
+    <div class="row"><input id="a-user" maxlength="12" placeholder="Username" autocomplete="username" autocapitalize="off" spellcheck="false" style="width:230px"></div>
+    <div class="row"><input id="a-pass" type="password" maxlength="64" placeholder="Password" autocomplete="current-password" style="width:230px"></div>
+    <div class="row"><button class="btn pri" id="a-login">Log in</button><button class="btn" id="a-reg">Create account</button></div>
+    <div class="st" id="a-st"></div><p style="font-size:14px">Username: 3-12 letters, numbers or underscores. Password: 6 or more characters.</p><button class="btn" id="a-back">Back</button></div>
+  <div class="scr" id="m-admin" style="max-width:780px"><h2>Admin panel</h2>
+    <div class="row"><button class="btn" id="ad-tp">Players</button><button class="btn" id="ad-ts">Shop</button></div>
+    <div id="ad-body" style="width:100%;text-align:left"></div><div class="st" id="ad-st"></div><button class="btn" id="ad-back">Back</button></div>
   <div class="scr" id="m-lobby"><p>Room code. Share it with friends.</p><div id="code">----</div><div id="plist"></div>
     <div class="row" id="lmap"></div><p id="lhint"></p><button class="btn pri" id="b-start">Start match</button><button class="btn" id="b-leave">Leave room</button><div class="st" id="st2"></div></div>
   <div class="scr" id="m-end"><h2 id="et"></h2><div id="plist2"></div><p id="ec"></p><button class="btn pri" id="b-cont">Continue</button></div>
@@ -120,11 +130,14 @@ const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const touchDev=matchMedia("(pointer:coarse)").matches||"ontouchstart" in window;
 
 // ---- save data and skins
-const SKINS=[{n:"Stock",c:0x2a313a,p:0,m:.6},{n:"Crimson",c:0xb3202a,p:150,m:.7},{n:"Arctic",c:0xcfe8f5,p:200,m:.4},{n:"Gold",c:0xd4a72c,p:400,m:1},{n:"Neon mint",c:0x18e6a0,e:0x0a8f64,p:300,m:.5},{n:"Violet flame",c:0x7a3cff,e:0x3b12a8,p:500,m:.5}];
+const SKINS=[{id:0,n:"Stock",c:0x2a313a,p:0,m:.6},{id:1,n:"Crimson",c:0xb3202a,p:150,m:.7},{id:2,n:"Arctic",c:0xcfe8f5,p:200,m:.4},{id:3,n:"Gold",c:0xd4a72c,p:400,m:1},{id:4,n:"Neon mint",c:0x18e6a0,e:0x0a8f64,p:300,m:.5},{id:5,n:"Violet flame",c:0x7a3cff,e:0x3b12a8,p:500,m:.5}]; // replaced by the server's shop list when online
+const skinOf=id=>SKINS.find(s=>s.id===id)||SKINS[0];
 const SV={coins:0,own:[0],eq:0,name:"",sens:5,vol:.8,mus:.35,q:touchDev?1:2,inst:0,wx:0};
 try{Object.assign(SV,JSON.parse(localStorage.getItem("as_save")||"{}"))}catch(e){}
-const persist=()=>{try{localStorage.setItem("as_save",JSON.stringify(SV))}catch(e){}};
-const earn=n=>{SV.coins+=n;persist();$("c1").textContent=SV.coins};
+// ACC is set while logged in. Then SV.coins/own/eq mirror the server, and the guest values are parked in GUEST so they are never mixed.
+let ACC=null;const GUEST={};
+const persist=()=>{try{const o=Object.assign({},SV);if(ACC){o.coins=GUEST.coins;o.own=GUEST.own;o.eq=GUEST.eq}localStorage.setItem("as_save",JSON.stringify(o))}catch(e){}};
+const earn=n=>{if(ACC)return;SV.coins+=n;persist();$("c1").textContent=SV.coins};
 
 // ---- renderer, lights, sky
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,touchDev?1.5:2));
@@ -473,7 +486,7 @@ function mkHands(){const h=new THREE.Group(),SL=sm(0x3d4630),GLv=sm(0x15161a,.7)
  const rp=new THREE.Vector3(0,-.1,.075),lp=new THREE.Vector3(0,-.055,-.3);limb(rp,new THREE.Vector3(.1,-.34,.42),.03,SL,rh);limb(lp,new THREE.Vector3(-.12,-.3,.1),.03,SL,lh);
  const g1=new THREE.Mesh(new THREE.SphereGeometry(.036,10,8),GLv);g1.position.copy(rp);rh.add(g1);const g2=new THREE.Mesh(new THREE.SphereGeometry(.036,10,8),GLv);g2.position.copy(lp);lh.add(g2);return{h,rh,lh}}
 let gun=null,flash=null,flashL=null,tip=-.6;
-function applySkin(){const sk=SKINS[SV.eq];accMat.color.setHex(SV.eq?sk.c:ACC0[P.w]);accMat.metalness=SV.eq?sk.m:.5;accMat.emissive.setHex(SV.eq&&sk.e?sk.e:0)}
+function applySkin(){const sk=skinOf(SV.eq);accMat.color.setHex(SV.eq?sk.c:ACC0[P.w]);accMat.metalness=SV.eq?sk.m:.5;accMat.emissive.setHex(SV.eq&&sk.e?sk.e:0)}
 function setGun(k){if(gun)cam.remove(gun);gun=mkGun(k);const hs=mkHands();gun.add(hs.h);gun.userData.lh=hs.lh;applySkin();tip=gun.userData.tip;gun.position.set(.19,-.2,-.46);cam.add(gun);
  flash=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:0xffd36b}));flash.position.set(0,.03,tip-.04);flash.visible=false;gun.add(flash);
  flashL=new THREE.PointLight(0xffc060,0,9);flashL.position.set(0,.05,tip-.2);gun.add(flashL)}
@@ -580,7 +593,7 @@ function shoot(now){const w=WP[P.w],a=AM[P.w];if(P.dead||S.over||S.paused||P.rel
  last=now;lastShotT=now;a.m--;hud();snd("w"+P.w);eject();P.kick=Math.min(.22,P.kick+w.rec*1.6);P.yaw+=(Math.random()-.5)*w.rec*.8;gz=.07+w.rec*3;
  flash.visible=true;flash.scale.setScalar(.8+Math.random()*.8);flashL.intensity=2.4;fl=.045;
  const sp=P.ads?w.spr*.35:w.spr,sold=[],pool=S.mode==="solo"?bots:Object.values(remotes);pool.forEach(b=>{if(!b.dead&&!b.d)sold.push(...b.meshes)});
- const o=new THREE.Vector3(.19,-.2,tip-.1).applyMatrix4(cam.matrixWorld),sk=SKINS[SV.eq],tc=SV.eq?(sk.e?sk.e+0x222222:sk.c):0xffe08a,acc=new Map();let hs=false,hit=false;puff(o,0x999999,.5,.5);
+ const o=new THREE.Vector3(.19,-.2,tip-.1).applyMatrix4(cam.matrixWorld),sk=skinOf(SV.eq),tc=SV.eq?(sk.e?sk.e+0x222222:sk.c):0xffe08a,acc=new Map();let hs=false,hit=false;puff(o,0x999999,.5,.5);
  for(let i=0;i<w.pel;i++){ray.setFromCamera({x:(Math.random()-.5)*sp*2,y:(Math.random()-.5)*sp*2},cam);const ro=ray.ray.origin,rd=ray.ray.direction,wh=rayWorld(ro.x,ro.y,ro.z,rd.x,rd.y,rd.z,80),sh=ray.intersectObjects(sold,false)[0];
   let ed=wh?wh.t:80,e=null,z=null;if(sh&&sh.distance<ed){ed=sh.distance;e=sh.object.userData.ent;z=sh.object.userData.zone}
   const e_=new THREE.Vector3(ro.x+rd.x*ed,ro.y+rd.y*ed,ro.z+rd.z*ed);
@@ -589,14 +602,14 @@ function shoot(now){const w=WP[P.w],a=AM[P.w];if(P.dead||S.over||S.paused||P.rel
   else if(wh)impact(e_,wh)}
  acc.forEach((dm,e)=>{if(e.remote)net({t:"hit",to:e.id,dmg:Math.min(dm,160)});
   else{e.hp-=dm;e.alert=3;e.react=Math.max(e.react,e.rt*.7);e.flinch=.14;e.lk=[P.x,P.z,P.y];e.hunt=6;
-   if(e.hp<=0&&!e.dead){e.dead=4;e.deathT=0;S.k++;earn(10);feed("You eliminated "+e.name+(hs?" (headshot)":""));elim(e.name);hud();if(S.k>=15)finish(true)}
+   if(e.hp<=0&&!e.dead){e.dead=4;e.deathT=0;S.k++;reward("kill");feed("You eliminated "+e.name+(hs?" (headshot)":""));elim(e.name);hud();if(S.k>=15)finish(true)}
    else if(e.hp>0){e.evade=1.3;e.coverN=coverNode(e);e.coverT=1.2;e.st_=-e.st_}}});
  const hm=$("hitm");hm.classList.toggle("hs",hs);if(hit){pulse(hm,90);snd(hs?"hs":"hit")}
  if(a.m===0)flashMsg("MAGAZINE EMPTY - PRESS RELOAD");return true}
 function applyQuality(){const q=SV.q;R.setPixelRatio(Math.min(devicePixelRatio,[1,1.25,1.5][q]));R.setSize(innerWidth,innerHeight);const on=q>0;if(R.shadowMap.enabled!==on){R.shadowMap.enabled=on;scene.traverse(o=>{if(o.material&&!Array.isArray(o.material))o.material.needsUpdate=true})}sun.castShadow=on;const sz=q===2?2048:1024;if(sun.shadow.mapSize.x!==sz){sun.shadow.mapSize.set(sz,sz);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}}
 function goFS(){ac();const d=document.documentElement;try{const f=d.requestFullscreen||d.webkitRequestFullscreen;if(f){const p=f.call(d,{navigationUI:"hide"});if(p&&p.catch)p.catch(()=>{})}}catch(e){}lockLand()}
 function lockLand(){try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{})}catch(e){}}
-function begin(mode,idx,map){S.mode=mode;S.k=S.d=0;S.t=0;S.over=false;S.paused=false;if(map!==undefined)buildMap(map);applyWeather();
+function begin(mode,idx,map){S.mode=mode;if(mode==="solo")soloEv("start");S.k=S.d=0;S.t=0;S.over=false;S.paused=false;if(map!==undefined)buildMap(map);applyWeather();
  P.hp=100;P.dead=0;P.pitch=0;P.kick=0;P.vy=0;P.gr=true;P.land=0;P.swT=0;P.swDone=true;P.mv=0;P.ads=false;P.crouch=false;P.w=0;stopReload();AM.forEach((a,i)=>{a.m=WP[i].mag;a.r=WP[i].res});setGun(0);
  shells.forEach(x=>scene.remove(x.m));shells.length=0;decals.forEach(m=>{if(m)m.visible=false});
  const sp=spawnPt(mode==="solo"?-1:idx);P.x=sp[0];P.z=sp[1];P.y=0;P.cy=0;P.yaw=Math.atan2(P.x,P.z);
@@ -606,20 +619,111 @@ function begin(mode,idx,map){S.mode=mode;S.k=S.d=0;S.t=0;S.over=false;S.paused=f
 
 // ---- menus
 const scr=id=>{document.querySelectorAll(".scr").forEach(e=>e.classList.toggle("on",e.id===id));$("menu").style.display="flex";$("ctl").style.display="none";$("b-pause").style.display="none";S.on=false;S.paused=false;if(document.pointerLockElement)document.exitPointerLock()};
-function shop(){$("c2").textContent=SV.coins;const el=$("items");el.innerHTML="";SKINS.forEach((s,i)=>{const own=SV.own.includes(i),d=document.createElement("div");d.className="it";
- d.innerHTML='<div class="sw" style="background:linear-gradient(135deg,#'+hex(s.c)+',#'+hex(s.e||s.c)+')"></div><b>'+s.n+"</b>";
- const b=document.createElement("button");b.className="btn";
- if(SV.eq===i){b.textContent="Equipped";b.disabled=true}else if(own){b.textContent="Equip";b.onclick=()=>{SV.eq=i;persist();applySkin();shop()}}
- else{b.textContent=s.p+" coins";b.disabled=SV.coins<s.p;b.onclick=()=>{SV.coins-=s.p;SV.own.push(i);SV.eq=i;persist();applySkin();shop();$("c1").textContent=SV.coins}}
- d.appendChild(b);el.appendChild(d)})}
+function shop(){$("c2").textContent=SV.coins;$("sh-st").textContent=ACC?"":"Guest mode: items are only saved on this device. Log in to keep them on your account.";
+ const el=$("items");el.innerHTML="";const adm=ACC&&ACC.admin,fail=e=>{$("sh-st").textContent=e.message};
+ SKINS.forEach(s=>{const i=s.id,own=SV.own.includes(i),d=document.createElement("div");d.className="it";
+  d.innerHTML='<div class="sw" style="background:linear-gradient(135deg,#'+hex(s.c)+',#'+hex(s.e||s.c)+')"></div><b></b>';d.querySelector("b").textContent=s.n;
+  const b=document.createElement("button");b.className="btn";
+  if(SV.eq===i){b.textContent="Equipped";b.disabled=true}
+  else if(own){b.textContent="Equip";b.onclick=()=>{if(ACC)api("/api/equip",{id:i}).then(r=>{applyUser(r.user);shop()}).catch(fail);else{SV.eq=i;persist();applySkin();shop()}}}
+  else{b.textContent=adm?"Free (admin)":s.p+" coins";b.disabled=!adm&&SV.coins<s.p;b.onclick=()=>{if(ACC)api("/api/buy",{id:i}).then(r=>{applyUser(r.user);shop()}).catch(fail);else{SV.coins-=s.p;SV.own.push(i);SV.eq=i;persist();applySkin();shop();$("c1").textContent=SV.coins}}}
+  d.appendChild(b);el.appendChild(d)})}
 $("b-shop").onclick=()=>{shop();scr("m-shop")};$("b-sback").onclick=()=>scr("m-main");
 $("nm").value=SV.name;$("nm").oninput=e=>{SV.name=e.target.value;persist()};$("c1").textContent=SV.coins;applySkin();
+
+// ---- accounts
+const TOK="as_tok";
+const api=async(p,body)=>{const h={"Content-Type":"application/json"};if(ACC)h.Authorization="Bearer "+ACC.token;
+ let r;try{r=await fetch(p,{method:body===undefined?"GET":"POST",headers:h,body:body===undefined?undefined:JSON.stringify(body)})}catch(e){throw new Error("Can't reach the game server.")}
+ let j={};try{j=await r.json()}catch(e){}
+ if(r.status===401&&ACC){localLogout();$("st1").textContent="Your login expired. Please log in again.";throw new Error("Your login expired. Please log in again.")}
+ if(!r.ok)throw new Error(j.err||"Something went wrong.");return j};
+function refreshAcctUI(){$("who").textContent=ACC?"Signed in as "+ACC.name+(ACC.admin?" (admin)":""):"Guest: progress is only saved on this device";
+ $("b-acct").textContent=ACC?"Log out":"Log in / Create account";$("b-admin").style.display=ACC&&ACC.admin?"":"none"}
+function applyUser(u){if(!ACC)return;ACC.name=u.name;ACC.admin=!!u.admin;SV.coins=u.coins;SV.own=u.own.slice();SV.eq=u.eq;
+ $("c1").textContent=SV.coins;$("c2").textContent=SV.coins;applySkin();refreshAcctUI()}
+function localLogout(){if(!ACC)return;ACC=null;try{localStorage.removeItem(TOK)}catch(e){}
+ SV.coins=GUEST.coins;SV.own=GUEST.own;SV.eq=GUEST.eq;$("nm").readOnly=false;$("nm").value=SV.name;$("c1").textContent=SV.coins;applySkin();refreshAcctUI()}
+const stashGuest=()=>{GUEST.coins=SV.coins;GUEST.own=SV.own;GUEST.eq=SV.eq};
+async function authGo(kind){$("a-st").textContent="";
+ try{const r=await api("/api/"+kind,{name:$("a-user").value.trim(),pw:$("a-pass").value});
+  stashGuest();ACC={token:r.token};try{localStorage.setItem(TOK,r.token)}catch(e){}
+  applyUser(r.user);$("nm").value=r.user.name;$("nm").readOnly=true;$("a-pass").value="";scr("m-main")}
+ catch(e){$("a-st").textContent=e.message}}
+async function restoreSession(){let t=null;try{t=localStorage.getItem(TOK)}catch(e){}if(!t)return;
+ stashGuest();ACC={token:t};
+ try{const r=await api("/api/me");applyUser(r.user);$("nm").value=r.user.name;$("nm").readOnly=true}catch(e){ACC=null}}
+async function refreshCatalog(){const j=await api("/api/shop");if(j.shop&&j.shop.length){SKINS.length=0;SKINS.push(...j.shop);applySkin()}}
+$("b-acct").onclick=async()=>{if(ACC){try{await api("/api/logout",{})}catch(e){}localLogout()}else{$("a-st").textContent="";scr("m-acct")}};
+$("a-login").onclick=()=>authGo("login");$("a-reg").onclick=()=>authGo("register");$("a-back").onclick=()=>scr("m-main");
+$("a-pass").onkeydown=e=>{if(e.key==="Enter")authGo("login")};
+
+// rewards: guests earn locally, accounts earn on the server (solo results are checked there, online results are credited by the room server)
+let soloQ=Promise.resolve();
+function soloEv(ev){if(!ACC)return;soloQ=soloQ.then(()=>api("/api/solo",{ev})).then(r=>applyUser(r.user)).catch(()=>{})}
+const reward=ev=>{if(!ACC){earn(ev==="win"?50:10);return}if(S.mode==="solo")soloEv(ev)};
+
+// ---- admin panel
+const elt=(t,o,...k)=>{const e=document.createElement(t);if(o)Object.assign(e,o);k.forEach(x=>e.append(x));return e};
+const adSt=m=>{$("ad-st").textContent=m||""};
+const parseHx=s=>{s=String(s).trim().replace("#","");if(!/^[0-9a-f]{6}$/i.test(s))throw new Error("Colours must look like #ff8800");return parseInt(s,16)};
+$("b-admin").onclick=async()=>{scr("m-admin");adSt();try{await refreshCatalog()}catch(e){}adPlayers()};
+$("ad-back").onclick=()=>scr("m-main");$("ad-tp").onclick=()=>{adSt();adPlayers()};$("ad-ts").onclick=()=>{adSt();adShop()};
+async function adPlayers(){const b=$("ad-body");b.textContent="Loading...";
+ try{const r=await api("/api/admin/users");b.textContent="";
+  const f=elt("input",{placeholder:"Search players",style:"width:100%;margin-bottom:6px"}),list=elt("div");b.append(f,list);
+  const draw=()=>{list.textContent="";const q=f.value.toLowerCase();r.users.filter(u=>u.name.toLowerCase().includes(q)).forEach(u=>list.append(elt("button",{className:"btn",style:"display:block;width:100%;margin:4px 0;text-align:left;font-size:16px",
+    textContent:u.name+(u.admin?" [admin]":"")+(u.banned?" [banned]":"")+"  -  "+u.coins+" coins, "+u.own+" skins",onclick:()=>adUser(u.name)})));
+   if(!list.children.length)list.textContent="No players found."};
+  f.oninput=draw;draw()}catch(e){adSt(e.message)}}
+async function adUser(name){const b=$("ad-body");b.textContent="Loading...";adSt();
+ try{const t=(await api("/api/admin/user?name="+encodeURIComponent(name))).user;
+  const act=async(action,value)=>{try{const x=await api("/api/admin/user",{name:t.name,action,value});adSt("Done.");if(x.user&&ACC&&x.user.name===ACC.name)applyUser(x.user);if(action==="delete"){adPlayers();adSt("Deleted.")}else adUser(t.name).then(()=>adSt("Done."))}catch(e){adSt(e.message)}};
+  b.textContent="";
+  b.append(elt("h3",{textContent:t.name+(t.admin?" (admin)":"")+(t.banned?" (BANNED)":"")}),
+   elt("p",{textContent:"Coins: "+t.coins+"   |   Joined "+new Date(t.created).toLocaleDateString()+"   |   Last login "+(t.last?new Date(t.last).toLocaleString():"never")}));
+  const amt=elt("input",{type:"number",value:100,min:0,style:"width:120px"});
+  b.append(elt("div",{className:"row"},amt,
+   elt("button",{className:"btn",style:"min-width:0",textContent:"Give",onclick:()=>act("addCoins",Math.abs(+amt.value||0))}),
+   elt("button",{className:"btn",style:"min-width:0",textContent:"Take",onclick:()=>act("addCoins",-Math.abs(+amt.value||0))}),
+   elt("button",{className:"btn",style:"min-width:0",textContent:"Set to",onclick:()=>act("setCoins",+amt.value||0)})));
+  b.append(elt("p",{textContent:"Skins owned:"}));
+  const ow=elt("div",{style:"display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px"});
+  t.own.forEach(id=>{const s=skinOf(id);ow.append(elt("div",{className:"it"},
+   elt("div",{className:"sw",style:"background:linear-gradient(135deg,"+hx(s.c)+","+hx(s.e||s.c)+")"}),elt("b",{textContent:s.n+(t.eq===id?" (equipped)":"")}),
+   t.eq===id?"":elt("button",{className:"btn",textContent:"Equip",onclick:()=>act("setEq",id)}),
+   id===0?"":elt("button",{className:"btn",textContent:"Take away",onclick:()=>act("takeSkin",id)})))});
+  b.append(ow);
+  const sel=elt("select",{style:"font:700 16px sans-serif;padding:9px;border-radius:10px;background:#0f1822;color:#fff;border:2px solid #44586e"});
+  SKINS.filter(s=>!t.own.includes(s.id)).forEach(s=>sel.append(elt("option",{value:s.id,textContent:s.n+" ("+s.p+")"})));
+  if(sel.options.length)b.append(elt("div",{className:"row",style:"margin-top:10px"},sel,elt("button",{className:"btn",style:"min-width:0",textContent:"Give skin",onclick:()=>act("giveSkin",+sel.value)})));
+  const pw=elt("input",{placeholder:"New password",style:"width:190px"});
+  b.append(elt("div",{className:"row",style:"margin-top:10px"},pw,elt("button",{className:"btn",style:"min-width:0",textContent:"Reset password",onclick:()=>act("resetPw",pw.value)})));
+  if(!t.admin)b.append(elt("div",{className:"row"},
+   elt("button",{className:"btn",style:"min-width:0",textContent:t.banned?"Unban":"Ban",onclick:()=>act(t.banned?"unban":"ban")}),
+   elt("button",{className:"btn",style:"min-width:0;background:#7a2a2a",textContent:"Delete account",onclick:()=>{if(confirm("Delete "+t.name+" permanently? This cannot be undone."))act("delete")}})));
+  b.append(elt("button",{className:"btn",textContent:"< All players",onclick:()=>{adSt();adPlayers()}}))}catch(e){adSt(e.message)}}
+function adSkinRow(s){
+ const fld=(l,i)=>elt("label",{style:"display:flex;flex-direction:column;font-size:12px;margin:3px 5px;text-align:left"},l,i);
+ const n=elt("input",{value:s?s.n:"",maxLength:16,style:"width:130px"}),p=elt("input",{type:"number",min:0,value:s?s.p:100,style:"width:90px"}),
+  c=elt("input",{value:s?hx(s.c):"#888888",style:"width:125px"}),e=elt("input",{value:s&&s.e!=null?hx(s.e):"",placeholder:"none",style:"width:125px"}),
+  m=elt("input",{type:"number",min:0,max:1,step:".1",value:s?s.m:.5,style:"width:70px"});
+ const go=async()=>{try{const skin={n:n.value,p:+p.value,c:parseHx(c.value),m:+m.value};if(e.value.trim())skin.e=parseHx(e.value);
+   await api("/api/admin/shop",s?{action:"edit",id:s.id,skin}:{action:"add",skin});await adShop();adSt(s?"Saved.":"Skin added.")}catch(x){adSt(x.message)}};
+ return elt("div",{className:"it",style:"margin:6px 0"},elt("div",{className:"row",style:"justify-content:flex-start"},
+  s?elt("div",{className:"sw",style:"width:34px;margin:0 6px;background:linear-gradient(135deg,"+hx(s.c)+","+hx(s.e||s.c)+")"}):"",
+  fld("Name",n),fld("Price",p),fld("Colour",c),fld("Glow",e),fld("Shine 0-1",m),
+  elt("button",{className:"btn",style:"min-width:0;width:auto;padding:7px 14px",textContent:s?"Save":"Add skin",onclick:go}),
+  s&&s.id!==0?elt("button",{className:"btn",style:"min-width:0;width:auto;padding:7px 14px;background:#7a2a2a",textContent:"Delete",onclick:async()=>{if(!confirm("Delete "+s.n+"? Everyone who owns it loses it."))return;try{await api("/api/admin/shop",{action:"remove",id:s.id});await adShop();adSt("Deleted.")}catch(x){adSt(x.message)}}}):""))}
+async function adShop(){const b=$("ad-body");b.textContent="Loading...";
+ try{await refreshCatalog();b.textContent="";b.append(elt("p",{textContent:"Edit prices, names and looks. Colours are #rrggbb. Glow is optional."}));
+  SKINS.forEach(s=>b.append(adSkinRow(s)));b.append(elt("h3",{textContent:"Add a new skin"}),adSkinRow(null))}catch(e){adSt(e.message)}}
 const pname=()=>($("nm").value.trim()||"Player").slice(0,12),tryFS=()=>goFS();
 $("b-solo").onclick=()=>{tryFS();clearRemotes();mapCards();scr("m-maps")};$("b-mback").onclick=()=>scr("m-main");
 function finish(win,players,wid){S.over=true;let t;
  if(S.mode==="solo"){t=win?"You won the match":"Match over";$("plist2").innerHTML="";$("ec").textContent=win?"+50 coins for the win.":""}
  else{t=wid===me?"You won the match":(nameOf(wid)||"Someone")+" wins";$("plist2").innerHTML=players.slice().sort((a,b)=>b.k-a.k).map(p=>"<div>"+p.name+" &nbsp; "+p.k+" kills / "+p.d+" deaths</div>").join("");$("ec").textContent=wid===me?"+50 coins for the win.":""}
- if(win||wid===me)earn(50);$("et").textContent=t;scr("m-end")}
+ if(win||wid===me)reward("win");$("et").textContent=t;scr("m-end")}
 $("b-cont").onclick=()=>{if(S.mode==="online"&&ws&&ws.readyState===1){S.mode="lobby";clearRemotes();lobbyUI();scr("m-lobby")}else{S.mode="menu";scr("m-main")}};
 
 // ---- networking
@@ -631,8 +735,8 @@ function connect(first){$("st1").textContent="Connecting...";
  ws=w;w.onopen=()=>{$("st1").textContent="";net(first)};w.onerror=noServer;w.onmessage=e=>onMsg(JSON.parse(e.data));
  w.onclose=()=>{if(S.mode==="online"||$("m-lobby").classList.contains("on")){clearRemotes();S.mode="menu";scr("m-main");$("st1").textContent="Disconnected from the server."}ws=null}}
 function noServer(){ws=null;$("st1").textContent="Multiplayer needs the game server. Run server.js and open that address, not this preview page."}
-$("b-create").onclick=()=>{tryFS();connect({t:"create",name:pname(),sk:SV.eq})};
-$("b-join").onclick=()=>{const c=$("jc").value.trim();if(c.length<4){$("st1").textContent="Enter the 4-letter room code.";return}tryFS();connect({t:"join",code:c,name:pname(),sk:SV.eq})};
+$("b-create").onclick=()=>{tryFS();connect({t:"create",name:pname(),sk:SV.eq,tok:ACC?ACC.token:""})};
+$("b-join").onclick=()=>{const c=$("jc").value.trim();if(c.length<4){$("st1").textContent="Enter the 4-letter room code.";return}tryFS();connect({t:"join",code:c,name:pname(),sk:SV.eq,tok:ACC?ACC.token:""})};
 $("b-start").onclick=()=>net({t:"start",map:selMap});
 $("b-leave").onclick=()=>{if(ws)ws.close();ws=null;S.mode="menu";scr("m-main")};
 function lobbyUI(){mapPick();$("code").textContent=lobbyCode;$("plist").innerHTML=players.map(p=>"<div>"+p.name+(p.id===host?" (host)":"")+(p.id===me?" (you)":"")+"</div>").join("");
@@ -648,6 +752,7 @@ function onMsg(m){switch(m.t){
  case"hit":hurt(m.dmg,nameOf(m.from)||"a player",m.from);break;
  case"k":{players=m.players;const mine=players.find(p=>p.id===me);if(mine){S.k=mine.k;S.d=mine.d}feed(nameOf(m.by)+" eliminated "+nameOf(m.v));if(m.by===me){earn(10);elim(nameOf(m.v))}hud();break}
  case"end":players=m.players;finish(m.w===me,m.players,m.w);break;
+ case"bal":if(m.u)applyUser(m.u);break;
  case"left":if(remotes[m.id]){scene.remove(remotes[m.id].g);delete remotes[m.id]}break}}
 
 // ---- input
@@ -794,5 +899,5 @@ function loop(){requestAnimationFrame(loop);const n=performance.now();let dt=Mat
  for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.t-=dt;s.v.y-=9*dt;s.m.position.addScaledVector(s.v,dt);if(s.t<=0){scene.remove(s.m);s.m.material.dispose();sparks.splice(i,1)}}
  for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.t-=dt;p.m.position.y+=p.vy*dt;p.m.scale.setScalar(p.sz*(.5+(1-p.t/p.l)*1.2));p.m.material.opacity=Math.max(0,.6*p.t/p.l);if(p.t<=0){scene.remove(p.m);p.m.material.dispose();puffs.splice(i,1)}}
  R.render(scene,cam)}
-setGun(0);applySkin();applyQuality();applyWeather();hud();loop();
+setGun(0);applySkin();applyQuality();applyWeather();hud();refreshAcctUI();refreshCatalog().catch(()=>{});restoreSession();loop();
 </script></body></html>
