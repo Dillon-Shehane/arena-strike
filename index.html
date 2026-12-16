@@ -757,12 +757,13 @@ const CH_SPEED=70,   // higher = quicker swings
  CH_DAMP=8,          // higher = settles sooner
  CH_PUSH=3.5;        // the most that turning or moving can shove it (gravity is 9.8)
 function swingCharm(dt){if(!CH||dt<=0)return;
- const V=THREE.Vector3,a=CH.pivot.getWorldPosition(new V());
+ const V=THREE.Vector3,a=new V(P.x,P.y,P.z);   // follow the player's body, NOT the camera, so tapping or looking can't fling it
  if(!CH.a||a.distanceTo(CH.a)>1){CH.a=a;CH.v=new V();CH.acc=new V();CH.d=new V(-.12,-1,0).normalize();CH.w=new V();return}
  const vel=a.clone().sub(CH.a).divideScalar(dt),raw=vel.clone().sub(CH.v).divideScalar(dt).clampLength(0,CH_PUSH);
  CH.a=a;CH.v=vel;CH.acc.lerp(raw,1-Math.exp(-8*dt));   // smoothed, so one sharp flick can't whip it
  // where the charm wants to hang: gravity plus the gentle shove, seen from the gun
  const want=new V(0,-9.8,0).sub(CH.acc).normalize().applyQuaternion(gun.getWorldQuaternion(new THREE.Quaternion()).invert());
+ want.x+=sway*.8;want.z+=Math.min(gz,.15)*.8;want.normalize();   // a slight, capped nudge from turning and recoil
  if(want.x>-.12){want.x=-.12;want.normalize()}
  const n=Math.ceil(dt/.008),h=dt/n;
  for(let i=0;i<n;i++){
