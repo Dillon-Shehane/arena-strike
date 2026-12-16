@@ -752,9 +752,10 @@ function attachCharm(k){CH=null;if(!SV.ch)return;
  const pivot=new THREE.Group();pivot.position.copy(ring.position);pivot.position.x-=.004;gun.add(pivot);
  const link=new THREE.Mesh(new THREE.CylinderGeometry(.0015,.0015,CHLEN-.012,6),mSteel());link.position.y=-(CHLEN-.012)/2;pivot.add(link);
  const c=mkCharm(SV.ch);c.position.y=-CHLEN;pivot.add(c);CH={pivot,a:null,p:null,q:null}}
-// Tune these three to change how the charm moves
+// Tune these to change how the charm moves
+const CH_MOVE=1;       // overall amount of swing: 0.5 = subtle, 1.5 = lively
 const CH_SPEED=70,   // higher = quicker swings
- CH_DAMP=8,          // higher = settles sooner
+ CH_DAMP=5,          // higher = settles sooner
  CH_PUSH=3.5;        // the most that turning or moving can shove it (gravity is 9.8)
 function swingCharm(dt){if(!CH||dt<=0)return;
  const V=THREE.Vector3,a=new V(P.x,P.y,P.z);   // follow the player's body, NOT the camera, so tapping or looking can't fling it
@@ -763,7 +764,9 @@ function swingCharm(dt){if(!CH||dt<=0)return;
  CH.a=a;CH.v=vel;CH.acc.lerp(raw,1-Math.exp(-8*dt));   // smoothed, so one sharp flick can't whip it
  // where the charm wants to hang: gravity plus the gentle shove, seen from the gun
  const want=new V(0,-9.8,0).sub(CH.acc).normalize().applyQuaternion(gun.getWorldQuaternion(new THREE.Quaternion()).invert());
- want.x+=sway*.8;want.z+=Math.min(gz,.15)*.8;want.normalize();   // a slight, capped nudge from turning and recoil
+ const M=CH_MOVE;   // extra swing from walking, turning and shooting, each one capped
+ want.z+=(Math.sin(bob)*.35*P.mv+sway*6+Math.min(gz,.15)*2)*M;
+ want.x-=(Math.abs(Math.cos(bob))*.2*P.mv+Math.abs(sway)*5)*M;want.normalize();
  if(want.x>-.12){want.x=-.12;want.normalize()}
  const n=Math.ceil(dt/.008),h=dt/n;
  for(let i=0;i<n;i++){
