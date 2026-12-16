@@ -57,9 +57,9 @@ input{font:700 20px "Arial Narrow",system-ui,sans-serif;text-align:center;paddin
 #b-fire{width:96px;height:96px;right:6px;bottom:6px;font-size:18px;background:rgba(255,77,58,.4)}
 #b-rel{right:112px;bottom:10px}#b-aim{right:8px;bottom:112px}#b-jump{right:80px;bottom:108px;width:56px;height:56px}#b-crch{right:150px;bottom:88px;width:56px;height:56px}#b-swap{right:8px;bottom:184px;width:52px;height:52px}
 #tm{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:22px;letter-spacing:2px}
-#ammo{position:absolute;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:baseline;gap:8px;font-size:15px;min-width:190px;justify-content:center;flex-wrap:wrap}
-#ammo b{font-size:34px}#ammo.low b{color:var(--hit)}
-#rl{width:100%;height:4px;background:#222;border-radius:2px;overflow:hidden}#rlb{height:100%;width:0;background:#7fd0ff}
+#ammo{position:absolute;left:50%;bottom:calc(4px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:baseline;column-gap:5px;font-size:11px;min-width:105px;padding:2px 8px 4px;line-height:1.15;justify-content:center;flex-wrap:wrap}
+#ammo b{font-size:20px}#ammo.low b{color:var(--hit)}
+#rl{width:100%;height:3px;background:#222;border-radius:2px;overflow:hidden}#rlb{height:100%;width:0;background:#7fd0ff}
 #msg2{position:absolute;left:0;right:0;top:62%;text-align:center;font-size:20px;font-weight:800;color:#ffd36b;text-shadow:0 2px 6px #000}
 #elim{position:absolute;left:0;right:0;top:20%;text-align:center;font-size:26px;font-weight:800;opacity:0;transition:opacity .5s;text-shadow:0 2px 8px #000}#elim.on{opacity:1;transition:none}
 #scope{position:absolute;inset:0;display:none;background:radial-gradient(circle at center,transparent 0,transparent 26vmin,#000 27vmin)}
@@ -732,48 +732,77 @@ function mkGunBasic(k,lite){const g=new THREE.Group(),A=lite?mPoly():accMat,M=mM
 // ---- gun charms: a ring fixed to the gun, with a pendulum hanging from it
 const CHARMS=[{id:0,n:"No charm",p:0,i:"—"},{id:1,n:"Rubber duck",p:100,i:"🦆"},{id:2,n:"Lucky die",p:150,i:"🎲"},{id:3,n:"Heart",p:200,i:"❤️"},{id:4,n:"Skull",p:300,i:"💀"},{id:5,n:"Star",p:500,i:"⭐"}];
 // where the ring sits on each gun: [height, forward/back]. The side position is found automatically.
-const CHPOS=[[.02,-.09],[.015,-.07],[.01,-.06],[.015,-.09]],CHLEN=.045;
+const CHPOS=[[.02,-.09],[.015,-.07],[.01,-.06],[.015,-.09]];
 let CH=null;
+// Tune these to change how the charm moves
+const CH_GRAV=9.8,   // gravity
+ CH_DRAG=2.2,        // air drag and joint friction: higher = settles sooner
+ CH_MAXV=1.4,        // fastest it can swing relative to the gun (stops wild whipping on fast flicks)
+ CH_SEG=[.011,.011,.011,.019],   // three chain links, then eyelet to the charm's centre of mass
+ CH_W=[0,1,1,1,.2];  // inverse masses: anchor is fixed, the charm is 5x heavier than a link
+// glossy lacquer or polished metal, reflecting the same sky as the gun
+function chMat(col,met,rough){const m=new THREE.MeshPhysicalMaterial({color:col,metalness:met||0,roughness:rough==null?.25:rough,clearcoat:1,clearcoatRoughness:.08,envMap:GENV,envMapIntensity:met?1.3:.7});
+ m.color.convertSRGBToLinear();m.emissive.copy(m.color);m.emissiveIntensity=.07;return m}
 function mkCharm(id){const g=new THREE.Group(),
- add=(geom,col,x,y,z,met)=>{const o=new THREE.Mesh(geom,new THREE.MeshStandardMaterial({color:col,roughness:.35,metalness:met||0,emissive:col,emissiveIntensity:.18}));o.position.set(x||0,y||0,z||0);g.add(o);return o},
- ball=(r,col,x,y,z)=>add(new THREE.SphereGeometry(r,12,10),col,x,y,z),box=(w,h,d,col,x,y,z)=>add(new THREE.BoxGeometry(w,h,d),col,x,y,z);
- if(id===1){ball(.016,0xffd21f,0,-.008,0);ball(.011,0xffd21f,0,.012,-.004);box(.01,.004,.01,0xf07818,-.012,.01,-.004);ball(.0025,0x111111,-.01,.016,-.008);ball(.0025,0x111111,-.01,.016,0)}
- else if(id===2){box(.028,.028,.028,0xf2f2f2);[[0,0],[.007,.007],[-.007,-.007]].forEach(p=>ball(.003,0x111111,-.014,p[0],p[1]))}
- else if(id===3){ball(.01,0xe0243a,0,.006,-.008);ball(.01,0xe0243a,0,.006,.008);const c=add(new THREE.ConeGeometry(.0175,.024,12),0xe0243a,0,-.01,0);c.rotation.x=Math.PI}
- else if(id===4){ball(.016,0xe8e2d0,0,.004,0);box(.018,.012,.018,0xe8e2d0,0,-.012,0);ball(.0045,0x111111,-.014,.004,-.006);ball(.0045,0x111111,-.014,.004,.006)}
- else{const sh=new THREE.Shape();for(let i=0;i<10;i++){const r=i%2?.009:.021,a=i*Math.PI/5+Math.PI/2;sh[i?"lineTo":"moveTo"](Math.cos(a)*r,Math.sin(a)*r)}
-  const o=add(new THREE.ExtrudeGeometry(sh,{depth:.006,bevelEnabled:false}),0xffc633,.003,0,0,.6);o.rotation.y=-Math.PI/2}
+ add=(geom,m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(geom,m);o.position.set(x||0,y||0,z||0);o.scale.set(sx||1,sy||1,sz||1);g.add(o);return o},
+ sph=r=>new THREE.SphereGeometry(r,24,18),ball=(r,m,x,y,z,sx,sy,sz)=>add(sph(r),m,x,y,z,sx,sy,sz),
+ slab=(sh,d,m)=>{const e=new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:true,bevelThickness:.0028,bevelSize:.0022,bevelSegments:4,curveSegments:20});e.translate(0,0,-d/2);const o=add(e,m);o.rotation.y=-Math.PI/2;return o},
+ black=chMat(0x08080a,0,.1),white=chMat(0xffffff,0,.3),gold=chMat(0xffc84a,1,.18),steel=chMat(0xd8dde4,1,.2);
+ add(new THREE.TorusGeometry(.0034,.001,8,18),steel,0,.0185,0).rotation.y=Math.PI/2;
+ if(id===1){const y=chMat(0xffd21f),or=chMat(0xff7a14);
+  ball(.0135,y,.002,-.006,0,1.2,.85,1);ball(.0095,y,-.004,.008,0);
+  ball(.0048,or,-.0135,.0065,0,1.25,.5,1.05);
+  add(new THREE.ConeGeometry(.0055,.011,16),y,.0185,-.001,0).rotation.z=-.95;
+  for(const s of[-1,1]){ball(.007,y,.004,-.005,s*.0118,1.2,.65,.4);ball(.002,black,-.0118,.0105,s*.0044);ball(.0006,white,-.0137,.0113,s*.0046)}}
+ else if(id===2){const d=new THREE.Group();d.add(new THREE.Mesh(rbGeo(.027,.027,.027,.0055),chMat(0xc4101e,0,.12)));g.add(d);
+  const pip=(x,y,z)=>{const o=new THREE.Mesh(sph(.0027),white);o.position.set(x,y,z);o.scale.set(Math.abs(x)>.013?.35:1,Math.abs(y)>.013?.35:1,Math.abs(z)>.013?.35:1);d.add(o)},a=.0068,f=.0135;
+  for(const[u,v]of[[0,0],[a,a],[-a,-a],[a,-a],[-a,a]])pip(-f,u,v);
+  for(const u of[-a,0,a])pip(u,u,f);pip(-a,f,-a);pip(a,f,a);d.position.y=-.001}
+ else if(id===3){const s=new THREE.Shape();s.moveTo(0,-.016);s.bezierCurveTo(-.006,-.01,-.019,-.002,-.018,.006);s.bezierCurveTo(-.017,.017,-.003,.017,0,.008);s.bezierCurveTo(.003,.017,.017,.017,.018,.006);s.bezierCurveTo(.019,-.002,.006,-.01,0,-.016);
+  slab(s,.005,chMat(0xe0102e,.35,.14))}
+ else if(id===4){const bone=chMat(0xe9e0c8,0,.45),eye=new THREE.MeshBasicMaterial({color:0xff3a1a});
+  ball(.0145,bone,.001,.002,0,1,.95,1);add(rbGeo(.015,.01,.017,.003),bone,-.004,-.012,0);
+  for(const s of[-1,1]){ball(.0047,black,-.0115,0,s*.0056,.7,1,1);ball(.0012,eye,-.0148,0,s*.0056)}
+  add(new THREE.ConeGeometry(.0022,.0042,3),black,-.0137,-.0062,0);
+  for(let i=-2;i<=2;i++)add(new THREE.BoxGeometry(.001,.006,.0007),black,-.0117,-.0135,i*.003)}
+ else{const s=new THREE.Shape();for(let i=0;i<10;i++){const r=i%2?.0085:.018,a=i*Math.PI/5+Math.PI/2;s[i?"lineTo":"moveTo"](Math.cos(a)*r,Math.sin(a)*r)}
+  slab(s,.003,gold);const gem=chMat(0x35d8ff,.6,.05);gem.flatShading=true;for(const x of[-.0046,.0046])add(new THREE.OctahedronGeometry(.0048),gem,x,0,0,.55,1,1)}
  return g}
 function attachCharm(k){CH=null;if(!SV.ch)return;
  const y=CHPOS[k][0],z=CHPOS[k][1];gun.updateMatrixWorld(true);
  // cast a ray at the left side of the gun so the ring sits on its surface (works for .glb models too)
- const hit=new THREE.Raycaster(new THREE.Vector3(-1,y,z),new THREE.Vector3(1,0,0)).intersectObject(gun,true)[0];
- const ring=new THREE.Mesh(new THREE.TorusGeometry(.007,.0018,6,14),mSteel());ring.position.set((hit?hit.point.x:-.03)-.003,y,z);ring.rotation.y=Math.PI/2;gun.add(ring);
- const pivot=new THREE.Group();pivot.position.copy(ring.position);pivot.position.x-=.004;gun.add(pivot);
- const link=new THREE.Mesh(new THREE.CylinderGeometry(.0015,.0015,CHLEN-.012,6),mSteel());link.position.y=-(CHLEN-.012)/2;pivot.add(link);
- const c=mkCharm(SV.ch);c.position.y=-CHLEN;pivot.add(c);CH={pivot,a:null,p:null,q:null}}
-// Tune these to change how the charm moves
-const CH_MOVE=1;       // overall amount of swing: 0.5 = subtle, 1.5 = lively
-const CH_SPEED=70,   // higher = quicker swings
- CH_DAMP=5,          // higher = settles sooner
- CH_PUSH=3.5;        // the most that turning or moving can shove it (gravity is 9.8)
+ const hit=new THREE.Raycaster(new THREE.Vector3(-1,y,z),new THREE.Vector3(1,0,0)).intersectObject(gun,true)[0],side=hit?hit.point.x:-.03;
+ const steel=chMat(0xc9ced6,1,.22),ring=new THREE.Mesh(new THREE.TorusGeometry(.007,.0018,10,24),steel);ring.position.set(side-.003,y,z);ring.rotation.y=Math.PI/2;gun.add(ring);
+ const lg=new THREE.TorusGeometry(.0042,.0011,8,18),links=[0,1,2].map(()=>{const l=new THREE.Group(),t=new THREE.Mesh(lg,steel);t.scale.y=1.6;l.add(t);gun.add(l);return{l,t}});
+ links[1].t.rotation.y=Math.PI/2;
+ const c=mkCharm(SV.ch);gun.add(c);
+ CH={anchor:new THREE.Vector3(side-.007,y,z),side,links,c,p:null,v:null,last:null,tw:0,tv:0};chDraw(CH_SEG.reduce((a,l)=>(a.push(a[a.length-1].clone().add(new THREE.Vector3(0,-l,0))),a),[CH.anchor.clone()]))}
+// place the meshes along the simulated points (given in gun space)
+function chDraw(q){const up=new THREE.Vector3(0,1,0),d=new THREE.Vector3();
+ CH.links.forEach((o,i)=>{o.l.position.copy(q[i]).add(q[i+1]).multiplyScalar(.5);o.l.quaternion.setFromUnitVectors(up,d.subVectors(q[i],q[i+1]).normalize())});
+ CH.c.position.copy(q[4]);CH.c.quaternion.setFromUnitVectors(up,d.subVectors(q[3],q[4]).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(up,.7+CH.tw))}
+// A real chain: weighted points under gravity, joined by fixed-length links, dragged by the gun
 function swingCharm(dt){if(!CH||dt<=0)return;
- const V=THREE.Vector3,a=new V(P.x,P.y,P.z);   // follow the player's body, NOT the camera, so tapping or looking can't fling it
- if(!CH.a||a.distanceTo(CH.a)>1){CH.a=a;CH.v=new V();CH.acc=new V();CH.d=new V(-.12,-1,0).normalize();CH.w=new V();return}
- const vel=a.clone().sub(CH.a).divideScalar(dt),raw=vel.clone().sub(CH.v).divideScalar(dt).clampLength(0,CH_PUSH);
- CH.a=a;CH.v=vel;CH.acc.lerp(raw,1-Math.exp(-8*dt));   // smoothed, so one sharp flick can't whip it
- // where the charm wants to hang: gravity plus the gentle shove, seen from the gun
- const want=new V(0,-9.8,0).sub(CH.acc).normalize().applyQuaternion(gun.getWorldQuaternion(new THREE.Quaternion()).invert());
- const M=CH_MOVE;   // extra swing from walking, turning and shooting, each one capped
- want.z+=(Math.sin(bob)*.35*P.mv+sway*6+Math.min(gz,.15)*2)*M;
- want.x-=(Math.abs(Math.cos(bob))*.2*P.mv+Math.abs(sway)*5)*M;want.normalize();
- if(want.x>-.12){want.x=-.12;want.normalize()}
- const n=Math.ceil(dt/.008),h=dt/n;
- for(let i=0;i<n;i++){
-  CH.w.addScaledVector(want.clone().sub(CH.d),CH_SPEED*h).multiplyScalar(Math.exp(-CH_DAMP*h)).clampLength(0,3);
-  CH.d.addScaledVector(CH.w,h).normalize();
-  if(CH.d.x>-.12){CH.d.x=-.12;CH.d.normalize();CH.w.x=0}}
- CH.pivot.quaternion.setFromUnitVectors(new V(0,-1,0),CH.d)}
+ cam.updateMatrixWorld(true);
+ const V=THREE.Vector3,now=gun.localToWorld(CH.anchor.clone());
+ if(!CH.p||now.distanceTo(CH.last)>1){   // first frame or respawn: hang at rest
+  CH.p=[now.clone()];CH_SEG.forEach((l,i)=>CH.p.push(CH.p[i].clone().add(new V(0,-l,0))));CH.v=CH.p.map(()=>new V());CH.last=now;return}
+ const n=Math.min(24,Math.ceil(dt*240)),h=dt/n,av=now.clone().sub(CH.last).divideScalar(dt),p=CH.p,v=CH.v,
+  inv=new THREE.Matrix4().copy(gun.matrixWorld).invert(),drag=Math.exp(-CH_DRAG*h),a=new V(),d=new V();
+ for(let s=1;s<=n;s++){
+  const old=p.map(x=>x.clone());p[0].lerpVectors(CH.last,now,s/n);
+  for(let i=1;i<p.length;i++){v[i].y-=CH_GRAV*h;v[i].sub(av).multiplyScalar(drag).clampLength(0,CH_MAXV).add(av);p[i].addScaledVector(v[i],h)}
+  for(let it=0;it<6;it++){
+   for(let i=0;i<CH_SEG.length;i++){d.subVectors(p[i+1],p[i]);const len=d.length()||1e-6,w=CH_W[i]+CH_W[i+1];d.multiplyScalar((len-CH_SEG[i])/len/w);p[i].addScaledVector(d,CH_W[i]);p[i+1].addScaledVector(d,-CH_W[i+1])}
+   // the gun is solid: nothing may swing into its side
+   for(let i=1;i<p.length;i++){a.copy(p[i]).applyMatrix4(inv);const max=i<4?CH.side-.004:CH.side-.016;if(a.x>max){a.x=max;p[i].copy(a).applyMatrix4(gun.matrixWorld)}}}
+  for(let i=1;i<p.length;i++)v[i].subVectors(p[i],old[i]).divideScalar(h)}
+ CH.last=now;
+ const q=p.map(x=>x.clone().applyMatrix4(inv));
+ // the charm also twists a little on its chain as it swings, then unwinds
+ const side=d.subVectors(q[4],q[3]).z/CH_SEG[3];
+ CH.tv+=(-60*CH.tw-3*CH.tv+side*25)*Math.min(dt,.03);CH.tw=Math.max(-1,Math.min(1,CH.tw+CH.tv*Math.min(dt,.03)));
+ chDraw(q)}
 function mkHands(){const h=new THREE.Group(),SL=sm(0x3d4630),GLv=sm(0x15161a,.7),rh=new THREE.Group(),lh=new THREE.Group();h.add(rh,lh);
  const limb=(a,b,r,m,par)=>{const d=new THREE.Vector3().subVectors(b,a),L=d.length(),c=new THREE.Mesh(new THREE.CylinderGeometry(r*.9,r,L,8),m);c.position.copy(a).addScaledVector(d,.5);c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());par.add(c)};
  const rp=new THREE.Vector3(0,-.1,.075),lp=new THREE.Vector3(0,-.055,-.3);limb(rp,new THREE.Vector3(.1,-.34,.42),.03,SL,rh);limb(lp,new THREE.Vector3(-.12,-.3,.1),.03,SL,lh);
