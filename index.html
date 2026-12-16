@@ -752,19 +752,24 @@ function attachCharm(k){CH=null;if(!SV.ch)return;
  const pivot=new THREE.Group();pivot.position.copy(ring.position);pivot.position.x-=.004;gun.add(pivot);
  const link=new THREE.Mesh(new THREE.CylinderGeometry(.0015,.0015,CHLEN-.012,6),mSteel());link.position.y=-(CHLEN-.012)/2;pivot.add(link);
  const c=mkCharm(SV.ch);c.position.y=-CHLEN;pivot.add(c);CH={pivot,a:null,p:null,q:null}}
+// Tune these three to change how the charm moves
+const CH_SPEED=70,   // higher = quicker swings
+ CH_DAMP=8,          // higher = settles sooner
+ CH_PUSH=3.5;        // the most that turning or moving can shove it (gravity is 9.8)
 function swingCharm(dt){if(!CH||dt<=0)return;
  const V=THREE.Vector3,a=CH.pivot.getWorldPosition(new V());
- if(!CH.a||a.distanceTo(CH.a)>1){CH.a=a.clone();CH.p=a.clone();CH.p.y-=CHLEN;CH.q=CH.p.clone();return}
- const inv=gun.getWorldQuaternion(new THREE.Quaternion()),q=inv.clone();inv.invert();
- const n=4,h=dt/n,step=a.clone().sub(CH.a).divideScalar(n),dir=new V();
+ if(!CH.a||a.distanceTo(CH.a)>1){CH.a=a;CH.v=new V();CH.acc=new V();CH.d=new V(-.12,-1,0).normalize();CH.w=new V();return}
+ const vel=a.clone().sub(CH.a).divideScalar(dt),raw=vel.clone().sub(CH.v).divideScalar(dt).clampLength(0,CH_PUSH);
+ CH.a=a;CH.v=vel;CH.acc.lerp(raw,1-Math.exp(-8*dt));   // smoothed, so one sharp flick can't whip it
+ // where the charm wants to hang: gravity plus the gentle shove, seen from the gun
+ const want=new V(0,-9.8,0).sub(CH.acc).normalize().applyQuaternion(gun.getWorldQuaternion(new THREE.Quaternion()).invert());
+ if(want.x>-.12){want.x=-.12;want.normalize()}
+ const n=Math.ceil(dt/.008),h=dt/n;
  for(let i=0;i<n;i++){
-  CH.a.add(step);
-  const v=CH.p.clone().sub(CH.q).sub(step).multiplyScalar(Math.exp(-3*h)).add(step);   // air drag relative to the gun
-  CH.q.copy(CH.p);CH.p.add(v);CH.p.y-=9.8*h*h;
-  dir.copy(CH.p).sub(CH.a).normalize().applyQuaternion(inv);
-  if(dir.x>-.12){dir.x=-.12;dir.normalize()}   // rest against the gun instead of passing through it
-  CH.p.copy(dir).applyQuaternion(q).multiplyScalar(CHLEN).add(CH.a)}
- CH.pivot.quaternion.setFromUnitVectors(new V(0,-1,0),dir)}
+  CH.w.addScaledVector(want.clone().sub(CH.d),CH_SPEED*h).multiplyScalar(Math.exp(-CH_DAMP*h)).clampLength(0,3);
+  CH.d.addScaledVector(CH.w,h).normalize();
+  if(CH.d.x>-.12){CH.d.x=-.12;CH.d.normalize();CH.w.x=0}}
+ CH.pivot.quaternion.setFromUnitVectors(new V(0,-1,0),CH.d)}
 function mkHands(){const h=new THREE.Group(),SL=sm(0x3d4630),GLv=sm(0x15161a,.7),rh=new THREE.Group(),lh=new THREE.Group();h.add(rh,lh);
  const limb=(a,b,r,m,par)=>{const d=new THREE.Vector3().subVectors(b,a),L=d.length(),c=new THREE.Mesh(new THREE.CylinderGeometry(r*.9,r,L,8),m);c.position.copy(a).addScaledVector(d,.5);c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());par.add(c)};
  const rp=new THREE.Vector3(0,-.1,.075),lp=new THREE.Vector3(0,-.055,-.3);limb(rp,new THREE.Vector3(.1,-.34,.42),.03,SL,rh);limb(lp,new THREE.Vector3(-.12,-.3,.1),.03,SL,lh);
