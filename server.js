@@ -17,6 +17,7 @@ const ADMIN_USER=(process.env.ADMIN_USER||"").trim(),ADMIN_PASS=process.env.ADMI
 const KILL_COINS=10,WIN_COINS=50;      // coin rewards
 const KILL_GAP_MS=1500;                // minimum time between rewarded kills (anti-cheat)
 const SESSION_DAYS=30,MAX_COINS=1e9;
+const CHARM_PRICES={0:0,1:100,2:150,3:200,4:300,5:500};   // keep in step with CHARMS in index.html
 const DEFAULT_SHOP=[{id:0,n:"Stock",c:0x2a313a,p:0,m:.6},{id:1,n:"Crimson",c:0xb3202a,p:150,m:.7},{id:2,n:"Arctic",c:0xcfe8f5,p:200,m:.4},{id:3,n:"Gold",c:0xd4a72c,p:400,m:1},{id:4,n:"Neon mint",c:0x18e6a0,e:0x0a8f64,p:300,m:.5},{id:5,n:"Violet flame",c:0x7a3cff,e:0x3b12a8,p:500,m:.5}];
 const PATTERNS=["camo","carbon","damascus","hex","tiger","circuit","molten","frost"];   // skin looks the game knows how to draw
 const SEED_SKINS=[   // new patterned skins, added once to the shop of an existing game (see load())
@@ -80,7 +81,7 @@ const save=()=>{dirty=true;if(!saveT)saveT=setTimeout(flush,250)};
 const sha=s=>crypto.createHash("sha256").update(String(s)).digest("hex");
 const scrypt=(pw,salt)=>new Promise((res,rej)=>crypto.scrypt(pw,salt,64,(e,k)=>e?rej(e):res(k.toString("hex"))));
 const NAME_RE=/^[A-Za-z0-9_]{3,12}$/,keyOf=n=>String(n).toLowerCase();
-const pub=u=>({name:u.name,coins:u.coins,own:u.own,eq:u.eq,admin:!!u.admin});
+const pub=u=>({name:u.name,coins:u.coins,own:u.own,eq:u.eq,charms:u.charms||[0],charm:u.charm||0,admin:!!u.admin});
 const int=(v,lo,hi)=>{v=Math.floor(Number(v));return Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):null};
 async function hashNew(pw){const salt=crypto.randomBytes(16).toString("hex");return{salt,hash:await scrypt(pw,salt)}}
 async function pwOk(u,pw){const a=Buffer.from(await scrypt(String(pw),u.salt),"hex"),b=Buffer.from(u.hash,"hex");return a.length===b.length&&crypto.timingSafeEqual(a,b)}
@@ -153,6 +154,12 @@ async function api(q,r,u){
         if(me.own.includes(sk.id))return J(r,400,{err:"You already own that skin."});
         if(!me.admin){if(me.coins<sk.p)return J(r,400,{err:"Not enough coins."});me.coins-=sk.p}
         me.own.push(sk.id);me.eq=sk.id;save();return J(r,200,{user:pub(me)});
+      }
+      case"POST /api/charm":{   // buy (if needed) and equip a gun charm
+        if(!Object.prototype.hasOwnProperty.call(CHARM_PRICES,b.id)||typeof b.id!=="number")return J(r,404,{err:"That charm does not exist."});
+        const own=me.charms||[0];
+        if(!own.includes(b.id)){const p=CHARM_PRICES[b.id];if(!me.admin){if(me.coins<p)return J(r,400,{err:"Not enough coins."});me.coins-=p}own.push(b.id)}
+        me.charms=own;me.charm=b.id;save();return J(r,200,{user:pub(me)});
       }
       case"POST /api/equip":{
         if(!me.own.includes(b.id))return J(r,400,{err:"You do not own that skin."});

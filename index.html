@@ -96,7 +96,7 @@ html,body{height:100dvh}
     <button class="btn pri" id="b-solo">Solo vs bots</button>
     <button class="btn" id="b-create">Create room</button>
     <div class="row"><input id="jc" maxlength="4" placeholder="CODE" style="text-transform:uppercase;width:100px"><button class="btn" id="b-join" style="min-width:110px">Join</button></div>
-    <button class="btn" id="b-shop">Gun shop</button>
+    <button class="btn" id="b-shop">Shop</button>
     <button class="btn" id="b-admin" style="display:none">Admin panel</button>
     <p>Look sensitivity <input type="range" id="sens" min="1" max="10" style="width:150px;padding:0"></p>
     <div class="st" id="st1"></div>
@@ -104,7 +104,7 @@ html,body{height:100dvh}
     <p>Phone: left thumb moves, right thumb aims. FIRE, RELOAD, AIM, JUMP, CROUCH and SWAP are on the right.<br>Computer: WASD, mouse, click to shoot. Kills earn 10 coins, a match win earns 50.</p>
   </div>
   <div class="scr" id="m-maps" style="max-width:780px"><h2>Choose a map</h2><div id="mapcards"></div><button class="btn" id="b-mback">Back</button></div>
-  <div class="scr" id="m-shop"><h2>Gun shop</h2><p>Coins: <b id="c2">0</b></p><div class="st" id="sh-st"></div><div id="items"></div><button class="btn" id="b-sback">Back</button></div>
+  <div class="scr" id="m-shop"><h2>Shop</h2><p>Coins: <b id="c2">0</b></p><div class="row"><button class="btn" id="tab-sk">Gun skins</button><button class="btn" id="tab-ch">Charms</button></div><div class="st" id="sh-st"></div><div id="items"></div><button class="btn" id="b-sback">Back</button></div>
   <div class="scr" id="m-acct"><h2>Account</h2><p>Make an account to keep your coins and gun skins on any device.</p>
     <div class="row"><input id="a-user" maxlength="12" placeholder="Username" autocomplete="username" autocapitalize="off" spellcheck="false" style="width:230px"></div>
     <div class="row"><input id="a-pass" type="password" maxlength="64" placeholder="Password" autocomplete="current-password" style="width:230px"></div>
@@ -132,11 +132,11 @@ const touchDev=matchMedia("(pointer:coarse)").matches||"ontouchstart" in window;
 // ---- save data and skins
 const SKINS=[{id:0,n:"Stock",c:0x2a313a,p:0,m:.6},{id:1,n:"Crimson",c:0xb3202a,p:150,m:.7},{id:2,n:"Arctic",c:0xcfe8f5,p:200,m:.4},{id:3,n:"Gold",c:0xd4a72c,p:400,m:1},{id:4,n:"Neon mint",c:0x18e6a0,e:0x0a8f64,p:300,m:.5},{id:5,n:"Violet flame",c:0x7a3cff,e:0x3b12a8,p:500,m:.5}]; // replaced by the server's shop list when online
 const skinOf=id=>SKINS.find(s=>s.id===id)||SKINS[0];
-const SV={coins:0,own:[0],eq:0,name:"",sens:5,vol:.8,mus:.35,q:touchDev?1:2,inst:0,wx:0};
+const SV={coins:0,own:[0],eq:0,charms:[0],ch:0,name:"",sens:5,vol:.8,mus:.35,q:touchDev?1:2,inst:0,wx:0};
 try{Object.assign(SV,JSON.parse(localStorage.getItem("as_save")||"{}"))}catch(e){}
 // ACC is set while logged in. Then SV.coins/own/eq mirror the server, and the guest values are parked in GUEST so they are never mixed.
 let ACC=null;const GUEST={};
-const persist=()=>{try{const o=Object.assign({},SV);if(ACC){o.coins=GUEST.coins;o.own=GUEST.own;o.eq=GUEST.eq}localStorage.setItem("as_save",JSON.stringify(o))}catch(e){}};
+const persist=()=>{try{const o=Object.assign({},SV);if(ACC){o.coins=GUEST.coins;o.own=GUEST.own;o.eq=GUEST.eq;o.charms=GUEST.charms;o.ch=GUEST.ch}localStorage.setItem("as_save",JSON.stringify(o))}catch(e){}};
 const earn=n=>{if(ACC)return;SV.coins+=n;persist();$("c1").textContent=SV.coins};
 
 // ---- renderer, lights, sky
@@ -729,12 +729,48 @@ function mkGunBasic(k,lite){const g=new THREE.Group(),A=lite?mPoly():accMat,M=mM
   q(Cy(.026,.3,12),M,0,.105,-.04,HP);q(Cy(.034,.07,12),M,0,.105,-.2,HP);q(Cy(.03,.05,12),M,0,.105,.13,HP);q(Cy(.03,.012,10),M,0,.07,-.1);q(Cy(.03,.012,10),M,0,.07,.04);q(new THREE.CircleGeometry(.024,14),mGlass(),0,.105,.157);
   q(Cy(.007,.07,6),M,.04,.02,.07,0,0,HP);q(new THREE.SphereGeometry(.014,8,6),Pm,.08,.02,.07);q(Cy(.004,.18,6),M,.02,-.05,-.5,.3);q(Cy(.004,.18,6),M,-.02,-.05,-.5,.3);tip=-.91}
  g.userData.tip=tip;return g}
+// ---- gun charms: a ring fixed to the gun, with a pendulum hanging from it
+const CHARMS=[{id:0,n:"No charm",p:0,i:"—"},{id:1,n:"Rubber duck",p:100,i:"🦆"},{id:2,n:"Lucky die",p:150,i:"🎲"},{id:3,n:"Heart",p:200,i:"❤️"},{id:4,n:"Skull",p:300,i:"💀"},{id:5,n:"Star",p:500,i:"⭐"}];
+// where the ring sits on each gun: [height, forward/back]. The side position is found automatically.
+const CHPOS=[[.02,-.09],[.015,-.07],[.01,-.06],[.015,-.09]],CHLEN=.045;
+let CH=null;
+function mkCharm(id){const g=new THREE.Group(),
+ add=(geom,col,x,y,z,met)=>{const o=new THREE.Mesh(geom,new THREE.MeshStandardMaterial({color:col,roughness:.35,metalness:met||0,emissive:col,emissiveIntensity:.18}));o.position.set(x||0,y||0,z||0);g.add(o);return o},
+ ball=(r,col,x,y,z)=>add(new THREE.SphereGeometry(r,12,10),col,x,y,z),box=(w,h,d,col,x,y,z)=>add(new THREE.BoxGeometry(w,h,d),col,x,y,z);
+ if(id===1){ball(.016,0xffd21f,0,-.008,0);ball(.011,0xffd21f,0,.012,-.004);box(.01,.004,.01,0xf07818,-.012,.01,-.004);ball(.0025,0x111111,-.01,.016,-.008);ball(.0025,0x111111,-.01,.016,0)}
+ else if(id===2){box(.028,.028,.028,0xf2f2f2);[[0,0],[.007,.007],[-.007,-.007]].forEach(p=>ball(.003,0x111111,-.014,p[0],p[1]))}
+ else if(id===3){ball(.01,0xe0243a,0,.006,-.008);ball(.01,0xe0243a,0,.006,.008);const c=add(new THREE.ConeGeometry(.0175,.024,12),0xe0243a,0,-.01,0);c.rotation.x=Math.PI}
+ else if(id===4){ball(.016,0xe8e2d0,0,.004,0);box(.018,.012,.018,0xe8e2d0,0,-.012,0);ball(.0045,0x111111,-.014,.004,-.006);ball(.0045,0x111111,-.014,.004,.006)}
+ else{const sh=new THREE.Shape();for(let i=0;i<10;i++){const r=i%2?.009:.021,a=i*Math.PI/5+Math.PI/2;sh[i?"lineTo":"moveTo"](Math.cos(a)*r,Math.sin(a)*r)}
+  const o=add(new THREE.ExtrudeGeometry(sh,{depth:.006,bevelEnabled:false}),0xffc633,.003,0,0,.6);o.rotation.y=-Math.PI/2}
+ return g}
+function attachCharm(k){CH=null;if(!SV.ch)return;
+ const y=CHPOS[k][0],z=CHPOS[k][1];gun.updateMatrixWorld(true);
+ // cast a ray at the left side of the gun so the ring sits on its surface (works for .glb models too)
+ const hit=new THREE.Raycaster(new THREE.Vector3(-1,y,z),new THREE.Vector3(1,0,0)).intersectObject(gun,true)[0];
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.007,.0018,6,14),mSteel());ring.position.set((hit?hit.point.x:-.03)-.003,y,z);ring.rotation.y=Math.PI/2;gun.add(ring);
+ const pivot=new THREE.Group();pivot.position.copy(ring.position);pivot.position.x-=.004;gun.add(pivot);
+ const link=new THREE.Mesh(new THREE.CylinderGeometry(.0015,.0015,CHLEN-.012,6),mSteel());link.position.y=-(CHLEN-.012)/2;pivot.add(link);
+ const c=mkCharm(SV.ch);c.position.y=-CHLEN;pivot.add(c);CH={pivot,a:null,p:null,q:null}}
+function swingCharm(dt){if(!CH||dt<=0)return;
+ const V=THREE.Vector3,a=CH.pivot.getWorldPosition(new V());
+ if(!CH.a||a.distanceTo(CH.a)>1){CH.a=a.clone();CH.p=a.clone();CH.p.y-=CHLEN;CH.q=CH.p.clone();return}
+ const inv=gun.getWorldQuaternion(new THREE.Quaternion()),q=inv.clone();inv.invert();
+ const n=4,h=dt/n,step=a.clone().sub(CH.a).divideScalar(n),dir=new V();
+ for(let i=0;i<n;i++){
+  CH.a.add(step);
+  const v=CH.p.clone().sub(CH.q).sub(step).multiplyScalar(Math.exp(-3*h)).add(step);   // air drag relative to the gun
+  CH.q.copy(CH.p);CH.p.add(v);CH.p.y-=9.8*h*h;
+  dir.copy(CH.p).sub(CH.a).normalize().applyQuaternion(inv);
+  if(dir.x>-.12){dir.x=-.12;dir.normalize()}   // rest against the gun instead of passing through it
+  CH.p.copy(dir).applyQuaternion(q).multiplyScalar(CHLEN).add(CH.a)}
+ CH.pivot.quaternion.setFromUnitVectors(new V(0,-1,0),dir)}
 function mkHands(){const h=new THREE.Group(),SL=sm(0x3d4630),GLv=sm(0x15161a,.7),rh=new THREE.Group(),lh=new THREE.Group();h.add(rh,lh);
  const limb=(a,b,r,m,par)=>{const d=new THREE.Vector3().subVectors(b,a),L=d.length(),c=new THREE.Mesh(new THREE.CylinderGeometry(r*.9,r,L,8),m);c.position.copy(a).addScaledVector(d,.5);c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());par.add(c)};
  const rp=new THREE.Vector3(0,-.1,.075),lp=new THREE.Vector3(0,-.055,-.3);limb(rp,new THREE.Vector3(.1,-.34,.42),.03,SL,rh);limb(lp,new THREE.Vector3(-.12,-.3,.1),.03,SL,lh);
  const g1=new THREE.Mesh(new THREE.SphereGeometry(.036,10,8),GLv);g1.position.copy(rp);rh.add(g1);const g2=new THREE.Mesh(new THREE.SphereGeometry(.036,10,8),GLv);g2.position.copy(lp);lh.add(g2);return{h,rh,lh}}
 let gun=null,flash=null,flashL=null,tip=-.6;
-function setGun(k){if(gun)cam.remove(gun);gun=mkGun(k);const hs=mkHands();gun.add(hs.h);gun.userData.lh=hs.lh;applySkin();tip=gun.userData.tip;gun.position.set(.19,-.2,-.46);cam.add(gun);
+function setGun(k){if(gun)cam.remove(gun);gun=mkGun(k);attachCharm(k);const hs=mkHands();gun.add(hs.h);gun.userData.lh=hs.lh;applySkin();tip=gun.userData.tip;gun.position.set(.19,-.2,-.46);cam.add(gun);
  flash=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:0xffd36b}));flash.position.set(0,.03,tip-.04);flash.visible=false;gun.add(flash);
  flashL=new THREE.PointLight(0xffc060,0,9);flashL.position.set(0,.05,tip-.2);gun.add(flashL)}
 // soldiers
@@ -866,8 +902,20 @@ function begin(mode,idx,map){S.mode=mode;if(mode==="solo")soloEv("start");S.k=S.
 
 // ---- menus
 const scr=id=>{document.querySelectorAll(".scr").forEach(e=>e.classList.toggle("on",e.id===id));$("menu").style.display="flex";$("ctl").style.display="none";$("b-pause").style.display="none";S.on=false;S.paused=false;if(document.pointerLockElement)document.exitPointerLock()};
+let shopTab="sk";
+function charmShop(el,adm,fail){
+ CHARMS.forEach(c=>{const own=c.id===0||SV.charms.includes(c.id),d=document.createElement("div");d.className="it";
+  d.innerHTML='<div class="sw" style="display:flex;align-items:center;justify-content:center;font-size:28px">'+c.i+'</div><b>'+c.n+'</b>';
+  const b=document.createElement("button");b.className="btn";
+  if(SV.ch===c.id){b.textContent="Equipped";b.disabled=true}
+  else{b.textContent=own?"Equip":adm?"Free (admin)":c.p+" coins";b.disabled=!own&&!adm&&SV.coins<c.p;
+   b.onclick=()=>{if(ACC){b.disabled=true;api("/api/charm",{id:c.id}).then(r=>{applyUser(r.user);shop()}).catch(e=>{b.disabled=false;fail(e)});return}
+    if(!own){SV.coins-=c.p;SV.charms.push(c.id);$("c1").textContent=SV.coins}SV.ch=c.id;persist();setGun(P.w);shop()}}
+  d.appendChild(b);el.appendChild(d)})}
 function shop(){$("c2").textContent=SV.coins;$("sh-st").textContent=ACC?"":"Guest mode: items are only saved on this device. Log in to keep them on your account.";
  const el=$("items");el.innerHTML="";const adm=ACC&&ACC.admin,fail=e=>{$("sh-st").textContent=e.message};
+ $("tab-sk").className="btn"+(shopTab==="sk"?" pri":"");$("tab-ch").className="btn"+(shopTab==="ch"?" pri":"");
+ if(shopTab==="ch"){charmShop(el,adm,fail);return}
  SKINS.forEach(s=>{const i=s.id,own=SV.own.includes(i),d=document.createElement("div");d.className="it";
   const th=s.pt?skinThumb(s):null,bg=th?"url("+th+") center/cover":"linear-gradient(135deg,#"+hex(s.c)+",#"+hex(s.e||s.c)+")";d.innerHTML='<div class="sw" style="background:'+bg+'"></div><b></b>';d.querySelector("b").textContent=s.n;
   const b=document.createElement("button");b.className="btn";
@@ -875,6 +923,7 @@ function shop(){$("c2").textContent=SV.coins;$("sh-st").textContent=ACC?"":"Gues
   else if(own){b.textContent="Equip";b.onclick=()=>{if(ACC)api("/api/equip",{id:i}).then(r=>{applyUser(r.user);shop()}).catch(fail);else{SV.eq=i;persist();applySkin();shop()}}}
   else{b.textContent=adm?"Free (admin)":s.p+" coins";b.disabled=!adm&&SV.coins<s.p;b.onclick=()=>{if(ACC)api("/api/buy",{id:i}).then(r=>{applyUser(r.user);shop()}).catch(fail);else{SV.coins-=s.p;SV.own.push(i);SV.eq=i;persist();applySkin();shop();$("c1").textContent=SV.coins}}}
   d.appendChild(b);el.appendChild(d)})}
+$("tab-sk").onclick=()=>{shopTab="sk";shop()};$("tab-ch").onclick=()=>{shopTab="ch";shop()};
 $("b-shop").onclick=()=>{shop();scr("m-shop")};$("b-sback").onclick=()=>scr("m-main");
 $("nm").value=SV.name;$("nm").oninput=e=>{SV.name=e.target.value;persist()};$("c1").textContent=SV.coins;applySkin();
 
@@ -888,10 +937,11 @@ const api=async(p,body)=>{const h={"Content-Type":"application/json"};if(ACC)h.A
 function refreshAcctUI(){$("who").textContent=ACC?"Signed in as "+ACC.name+(ACC.admin?" (admin)":""):"Guest: progress is only saved on this device";
  $("b-acct").textContent=ACC?"Log out":"Log in / Create account";$("b-admin").style.display=ACC&&ACC.admin?"":"none"}
 function applyUser(u){if(!ACC)return;ACC.name=u.name;ACC.admin=!!u.admin;SV.coins=u.coins;SV.own=u.own.slice();SV.eq=u.eq;
+ const oc=SV.ch;SV.charms=u.charms||[0];SV.ch=u.charm||0;if(oc!==SV.ch)setGun(P.w);
  $("c1").textContent=SV.coins;$("c2").textContent=SV.coins;applySkin();refreshAcctUI()}
 function localLogout(){if(!ACC)return;ACC=null;try{localStorage.removeItem(TOK)}catch(e){}
- SV.coins=GUEST.coins;SV.own=GUEST.own;SV.eq=GUEST.eq;$("nm").readOnly=false;$("nm").value=SV.name;$("c1").textContent=SV.coins;applySkin();refreshAcctUI()}
-const stashGuest=()=>{GUEST.coins=SV.coins;GUEST.own=SV.own;GUEST.eq=SV.eq};
+ SV.coins=GUEST.coins;SV.own=GUEST.own;SV.eq=GUEST.eq;SV.charms=GUEST.charms;SV.ch=GUEST.ch;setGun(P.w);$("nm").readOnly=false;$("nm").value=SV.name;$("c1").textContent=SV.coins;applySkin();refreshAcctUI()}
+const stashGuest=()=>{GUEST.coins=SV.coins;GUEST.own=SV.own;GUEST.eq=SV.eq;GUEST.charms=SV.charms;GUEST.ch=SV.ch};
 async function authGo(kind){$("a-st").textContent="";
  try{const r=await api("/api/"+kind,{name:$("a-user").value.trim(),pw:$("a-pass").value});
   stashGuest();ACC={token:r.token};try{localStorage.setItem(TOK,r.token)}catch(e){}
@@ -1137,7 +1187,7 @@ function loop(){requestAnimationFrame(loop);const n=performance.now();let dt=Mat
  const tt=n/1000,rd=P.reloading?Math.sin(Math.min(1,P.rt/w.rel)*Math.PI):0,sw=P.swT>0?Math.sin(P.swT/.36*Math.PI):0,ia=1-adsT*.7,ba=(P.sprint?.03:.014)*P.mv*(1-adsT*.85),bx_=Math.sin(bob)*ba,by_=Math.abs(Math.cos(bob))*ba*.6;
  gun.position.set(.19*(1-adsT)+bx_+sway+Math.sin(tt*1.2)*.0025*ia+.03*spT,-.2*(1-adsT)+ADSY[P.w]*adsT+by_-rd*.2-sw*.35-.04*spT+Math.sin(tt*1.7)*.003*ia,-.46*(1-adsT)-.34*adsT+gz);
  gun.rotation.set(gz*2.2+rd*.55+.2*spT+.7*sw,.04*(1-adsT),rd*.7-.15*spT);
- gun.userData.lh.position.set(-.1*rd,-.25*rd,.12*rd);gun.visible=!(w.scope&&adsT>.6);if(gun.userData.upd)gun.userData.upd(P.reloading?clamp(P.rt/w.rel,0,1):0,time-lastShotT);gunFx(tt);
+ gun.userData.lh.position.set(-.1*rd,-.25*rd,.12*rd);gun.visible=!(w.scope&&adsT>.6);if(gun.userData.upd)gun.userData.upd(P.reloading?clamp(P.rt/w.rel,0,1):0,time-lastShotT);gunFx(tt);swingCharm(dt);
  $("scope").style.display=(w.scope&&adsT>.6)?"block":"none";$("cross").style.display=(w.scope&&adsT>.6)?"none":"block";
  $("b-aim").classList.toggle("on",P.ads);$("b-crch").classList.toggle("on",P.crouch);
  if(fl>0){fl-=dt;if(fl<=0){flash.visible=false;flashL.intensity=0}}
