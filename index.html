@@ -736,8 +736,8 @@ const CHPOS=[[.02,-.09],[.015,-.07],[.01,-.06],[.015,-.09]];
 let CH=null;
 // Tune these to change how the charm moves
 const CH_GRAV=9.8,   // gravity
- CH_DRAG=2.2,        // air drag and joint friction: higher = settles sooner
- CH_MAXV=1.4,        // fastest it can swing relative to the gun (stops wild whipping on fast flicks)
+ CH_DRAG=5,          // air drag and joint friction: higher = settles sooner
+ CH_MAXV=.5,         // fastest it can swing (stops wild whipping)
  CH_SEG=[.011,.011,.011,.019],   // three chain links, then eyelet to the charm's centre of mass
  CH_W=[0,1,1,1,.2];  // inverse masses: anchor is fixed, the charm is 5x heavier than a link
 // glossy lacquer or polished metal, reflecting the same sky as the gun
@@ -781,28 +781,35 @@ function attachCharm(k){CH=null;if(!SV.ch)return;
 function chDraw(q){const up=new THREE.Vector3(0,1,0),d=new THREE.Vector3();
  CH.links.forEach((o,i)=>{o.l.position.copy(q[i]).add(q[i+1]).multiplyScalar(.5);o.l.quaternion.setFromUnitVectors(up,d.subVectors(q[i],q[i+1]).normalize())});
  CH.c.position.copy(q[4]);CH.c.quaternion.setFromUnitVectors(up,d.subVectors(q[3],q[4]).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(up,.7+CH.tw))}
-// A real chain: weighted points under gravity, joined by fixed-length links, dragged by the gun
+// A real chain: weighted points under gravity, joined by fixed-length links.
+// It is simulated in a frame that turns with the player, so a fast swipe cannot fling it.
 function swingCharm(dt){if(!CH||dt<=0)return;
  cam.updateMatrixWorld(true);
- const V=THREE.Vector3,now=gun.localToWorld(CH.anchor.clone());
- if(!CH.p||now.distanceTo(CH.last)>1){   // first frame or respawn: hang at rest
-  CH.p=[now.clone()];CH_SEG.forEach((l,i)=>CH.p.push(CH.p[i].clone().add(new V(0,-l,0))));CH.v=CH.p.map(()=>new V());CH.last=now;return}
- const n=Math.min(24,Math.ceil(dt*240)),h=dt/n,av=now.clone().sub(CH.last).divideScalar(dt),p=CH.p,v=CH.v,
-  inv=new THREE.Matrix4().copy(gun.matrixWorld).invert(),drag=Math.exp(-CH_DRAG*h),a=new V(),d=new V();
- for(let s=1;s<=n;s++){
-  const old=p.map(x=>x.clone());p[0].lerpVectors(CH.last,now,s/n);
-  for(let i=1;i<p.length;i++){v[i].y-=CH_GRAV*h;v[i].sub(av).multiplyScalar(drag).clampLength(0,CH_MAXV).add(av);p[i].addScaledVector(v[i],h)}
+ const V=THREE.Vector3,Q=THREE.Quaternion,up=new V(0,1,0),unyaw=new Q().setFromAxisAngle(up,-P.yaw),
+  q=unyaw.clone().multiply(gun.getWorldQuaternion(new Q())),qi=q.clone().invert(),   // gun tilt, without heading
+  body=new V(P.x,P.y,P.z),hand=gun.position.clone();
+ if(!CH.p||body.distanceTo(CH.body)>1){   // first frame or respawn: hang at rest
+  CH.p=[new V()];CH_SEG.forEach((l,i)=>CH.p.push(CH.p[i].clone().add(new V(0,-l,0))));CH.v=CH.p.map(()=>new V());
+  CH.body=body;CH.hand=hand;CH.bv=new V();CH.hv=new V();CH.acc=new V()}
+ // shoves come only from your feet (walking, jumping) and your hands (bob, recoil, reload), each one capped
+ const bv=body.clone().sub(CH.body).divideScalar(dt),hv=hand.clone().sub(CH.hand).divideScalar(dt),
+  shove=bv.clone().sub(CH.bv).divideScalar(dt).clampLength(0,3).applyQuaternion(unyaw)
+   .add(hv.clone().sub(CH.hv).divideScalar(dt).clampLength(0,3).applyQuaternion(unyaw.clone().multiply(cam.quaternion)));
+ CH.body=body;CH.hand=hand;CH.bv=bv;CH.hv=hv;CH.acc.lerp(shove,1-Math.exp(-20*dt));
+ const g=new V(0,-CH_GRAV,0).sub(CH.acc),n=Math.ceil(dt*240),h=dt/n,p=CH.p,v=CH.v,drag=Math.exp(-CH_DRAG*h),a=new V(),d=new V();
+ for(let s=0;s<n;s++){
+  const old=p.map(x=>x.clone());
+  for(let i=1;i<p.length;i++){v[i].addScaledVector(g,h).multiplyScalar(drag).clampLength(0,CH_MAXV);p[i].addScaledVector(v[i],h)}
   for(let it=0;it<6;it++){
    for(let i=0;i<CH_SEG.length;i++){d.subVectors(p[i+1],p[i]);const len=d.length()||1e-6,w=CH_W[i]+CH_W[i+1];d.multiplyScalar((len-CH_SEG[i])/len/w);p[i].addScaledVector(d,CH_W[i]);p[i+1].addScaledVector(d,-CH_W[i+1])}
    // the gun is solid: nothing may swing into its side
-   for(let i=1;i<p.length;i++){a.copy(p[i]).applyMatrix4(inv);const max=i<4?CH.side-.004:CH.side-.016;if(a.x>max){a.x=max;p[i].copy(a).applyMatrix4(gun.matrixWorld)}}}
+   for(let i=1;i<p.length;i++){a.copy(p[i]).applyQuaternion(qi).add(CH.anchor);const max=i<4?CH.side-.004:CH.side-.016;if(a.x>max){a.x=max;p[i].copy(a).sub(CH.anchor).applyQuaternion(q)}}}
   for(let i=1;i<p.length;i++)v[i].subVectors(p[i],old[i]).divideScalar(h)}
- CH.last=now;
- const q=p.map(x=>x.clone().applyMatrix4(inv));
+ const local=p.map(x=>x.clone().applyQuaternion(qi).add(CH.anchor));
  // the charm also twists a little on its chain as it swings, then unwinds
- const side=d.subVectors(q[4],q[3]).z/CH_SEG[3];
- CH.tv+=(-60*CH.tw-3*CH.tv+side*25)*Math.min(dt,.03);CH.tw=Math.max(-1,Math.min(1,CH.tw+CH.tv*Math.min(dt,.03)));
- chDraw(q)}
+ const side=(local[4].z-local[3].z)/CH_SEG[3],t=Math.min(dt,.03);
+ CH.tv+=(-60*CH.tw-4*CH.tv+side*15)*t;CH.tw=Math.max(-.6,Math.min(.6,CH.tw+CH.tv*t));
+ chDraw(local)}
 function mkHands(){const h=new THREE.Group(),SL=sm(0x3d4630),GLv=sm(0x15161a,.7),rh=new THREE.Group(),lh=new THREE.Group();h.add(rh,lh);
  const limb=(a,b,r,m,par)=>{const d=new THREE.Vector3().subVectors(b,a),L=d.length(),c=new THREE.Mesh(new THREE.CylinderGeometry(r*.9,r,L,8),m);c.position.copy(a).addScaledVector(d,.5);c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());par.add(c)};
  const rp=new THREE.Vector3(0,-.1,.075),lp=new THREE.Vector3(0,-.055,-.3);limb(rp,new THREE.Vector3(.1,-.34,.42),.03,SL,rh);limb(lp,new THREE.Vector3(-.12,-.3,.1),.03,SL,lh);
