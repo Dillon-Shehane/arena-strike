@@ -144,7 +144,7 @@ const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devic
 R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(R.domElement);
 const scene=new THREE.Scene(),FOG=0xbcd3e4;scene.fog=new THREE.Fog(FOG,28,95);
-const cam=new THREE.PerspectiveCamera(75,1,.1,260);cam.rotation.order="YXZ";scene.add(cam);
+const cam=new THREE.PerspectiveCamera(75,1,.1,500);cam.rotation.order="YXZ";scene.add(cam);
 function resize(){document.documentElement.style.setProperty("--cs",clamp(innerHeight/430,.75,1.15));R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener("resize",resize);addEventListener("orientationchange",()=>setTimeout(resize,250));if(window.visualViewport)visualViewport.addEventListener("resize",resize);resize();
 const hemi=new THREE.HemisphereLight(0xdcecff,0x55606a,.8);scene.add(hemi);
