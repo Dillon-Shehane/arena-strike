@@ -120,7 +120,7 @@ html,body{height:100dvh}
 <button id="b-pause">II</button>
 <div id="pm" class="ov"><div class="pbox"><h2>PAUSED</h2><button class="btn pri" id="p-res">RESUME GAME</button><button class="btn" id="p-rst">RESTART MATCH</button><button class="btn" id="p-menu">RETURN TO MAIN MENU</button><button class="btn" id="p-set">SETTINGS</button></div></div>
 <div id="pc" class="ov"><div class="pbox"><p>Are you sure you want to leave this match? Your current match progress will be lost.</p><div class="row"><button class="btn pri" id="p-yes" style="margin:6px;width:40%">YES</button><button class="btn" id="p-no" style="margin:6px;width:40%">NO</button></div></div></div>
-<div id="ps" class="ov"><div class="pbox"><h2>SETTINGS</h2><label>Look sensitivity<input type="range" id="s-sens" min="1" max="10"></label><label>Sound volume<input type="range" id="s-vol" min="0" max="100"></label><label>Music volume<input type="range" id="s-mus" min="0" max="100"></label><label>Aim assist while aiming<select id="s-aa"><option value="1">On</option><option value="0">Off</option></select></label><label>Weather<select id="s-w"><option value="0">Clear</option><option value="1">Overcast</option><option value="2">Fog</option><option value="3">Light rain</option></select></label><label>Graphics quality<select id="s-q"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option></select></label><button class="btn pri" id="p-sback">BACK</button></div></div>
+<div id="ps" class="ov"><div class="pbox"><h2>SETTINGS</h2><label>Look sensitivity<input type="range" id="s-sens" min="1" max="10"></label><label>Sound volume<input type="range" id="s-vol" min="0" max="100"></label><label>Music volume<input type="range" id="s-mus" min="0" max="100"></label><label>Weather<select id="s-w"><option value="0">Clear</option><option value="1">Overcast</option><option value="2">Fog</option><option value="3">Light rain</option></select></label><label>Graphics quality<select id="s-q"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option></select></label><button class="btn pri" id="p-sback">BACK</button></div></div>
 <div id="inst" class="ov"><div class="pbox"><h2>PLAY FULL SCREEN</h2><p>On iPhone, Arena Strike runs best as an app. Open this page in Safari, tap the Share button, then Add to Home Screen. Start the game from the new Home Screen icon for a full-screen game with no browser bars.</p><button class="btn pri" id="i-ok">GOT IT</button></div></div>
 <div id="rot">Turn your phone sideways to play.</div>
 
@@ -132,7 +132,7 @@ const touchDev=matchMedia("(pointer:coarse)").matches||"ontouchstart" in window;
 // ---- save data and skins
 const SKINS=[{id:0,n:"Stock",c:0x2a313a,p:0,m:.6},{id:1,n:"Crimson",c:0xb3202a,p:150,m:.7},{id:2,n:"Arctic",c:0xcfe8f5,p:200,m:.4},{id:3,n:"Gold",c:0xd4a72c,p:400,m:1},{id:4,n:"Neon mint",c:0x18e6a0,e:0x0a8f64,p:300,m:.5},{id:5,n:"Violet flame",c:0x7a3cff,e:0x3b12a8,p:500,m:.5}]; // replaced by the server's shop list when online
 const skinOf=id=>SKINS.find(s=>s.id===id)||SKINS[0];
-const SV={coins:0,own:[0],eq:0,charms:[0],ch:0,name:"",sens:5,vol:.8,mus:.35,q:touchDev?1:2,inst:0,wx:0,aa:1};
+const SV={coins:0,own:[0],eq:0,charms:[0],ch:0,name:"",sens:5,vol:.8,mus:.35,q:touchDev?1:2,inst:0,wx:0};
 try{Object.assign(SV,JSON.parse(localStorage.getItem("as_save")||"{}"))}catch(e){}
 // ACC is set while logged in. Then SV.coins/own/eq mirror the server, and the guest values are parked in GUEST so they are never mixed.
 let ACC=null;const GUEST={};
@@ -916,20 +916,6 @@ const decals=[];let decI=0;
 function decal(p,nx,ny,nz){const k=decI++%48;let m=decals[k];if(!m){m=new THREE.Mesh(new THREE.PlaneGeometry(.14,.14),new THREE.MeshBasicMaterial({map:decT,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}));scene.add(m);decals[k]=m}m.position.set(p.x+nx*.012,p.y+ny*.012,p.z+nz*.012);m.lookAt(p.x+nx,p.y+ny,p.z+nz);m.visible=true}
 function impact(p,wh){const m=wh.b.door?"wood":wh.b.mat,a=Math.abs(wh.ax),sg=wh.ax<0?-1:1,nx=a===1?sg:0,ny=a===2?sg:0,nz=a===3?sg:0;decal(p,nx,ny,nz);
  if(m==="metal"||m==="steel")spark(p,0xffe2a0);else if(m==="wood"||m==="wfloor")puff(p,0x8a6a40,.5,.5);else{puff(p,0xb8b0a0,.8,.7)}}
-// ---- aim assist on phones, only while aiming
-let aimK=1,snapT=0,wasAds=false;
-function aimHelp(dt){
- aimK=1;if(P.ads&&!wasAds)snapT=.18;wasAds=P.ads;snapT-=dt;
- if(!touchDev||!SV.aa||!P.ads||!S.on||S.paused||S.over||P.dead)return;
- const range=[45,30,14,80][P.w],c=cam.position;let best=null,ba=.25;
- for(const b of(S.mode==="solo"?bots:Object.values(remotes))){if(b.dead||b.d||!b.g.visible)continue;
-  const q=b.g.position,dx=q.x-c.x,dy=q.y+1.15-c.y,dz=q.z-c.z,h=Math.hypot(dx,dz);if(h>range*1.3)continue;
-  let ey=Math.atan2(-dx,-dz)-P.yaw;ey=Math.atan2(Math.sin(ey),Math.cos(ey));const ep=Math.atan2(dy,h)-P.pitch,a=Math.hypot(ey,ep);
-  if(a<ba&&los(c.x,c.y,c.z,q.x,q.y+1.15,q.z)){ba=a;best={ey,ep,h}}}
- if(!best)return;const near=ba<Math.max(.08,Math.atan(.9/best.h));
- if(near)aimK=.6;
- if(snapT>0){const f=Math.min(1,dt*12);P.yaw+=best.ey*f;P.pitch+=best.ep*f}
- else if(near&&(firing||joy.id!==null||lk.id!==null)){const m=.8*dt;P.yaw+=clamp(best.ey,-m,m);P.pitch+=clamp(best.ep,-m,m)}}
 function shoot(now){const w=WP[P.w],a=AM[P.w];if(P.dead||S.over||S.paused||P.reloading||P.swT>0||now-last<w.rate)return false;
  if(a.m<=0){if(now-lastEmpty>.35){lastEmpty=now;snd("empty");flashMsg("MAGAZINE EMPTY - PRESS RELOAD")}return true}
  last=now;lastShotT=now;a.m--;hud();snd("w"+P.w);eject();P.kick=Math.min(.22,P.kick+w.rec*1.6);P.yaw+=(Math.random()-.5)*w.rec*.8;gz=.07+w.rec*3;
@@ -1119,7 +1105,7 @@ tz.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"||S.paused)retur
  if(e.clientX<innerWidth/2&&joy.id===null){joy.id=e.pointerId;joy.ox=e.clientX;joy.oy=e.clientY;jb.style.cssText=jk.style.cssText="display:block;left:"+e.clientX+"px;top:"+e.clientY+"px"}
  else if(e.clientX>=innerWidth/2&&lk.id===null){lk.id=e.pointerId;lk.x=e.clientX;lk.y=e.clientY}});
 addEventListener("pointermove",e=>{if(S.paused)return;if(e.pointerId===joy.id){let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy;const l=Math.hypot(dx,dy),m=50;if(l>m){dx*=m/l;dy*=m/l}joy.x=dx/m;joy.y=dy/m;jk.style.left=joy.ox+dx+"px";jk.style.top=joy.oy+dy+"px"}
- else if(e.pointerId===lk.id){const k=sens()*aimK;P.yaw-=(e.clientX-lk.x)*k;P.pitch-=(e.clientY-lk.y)*k;lk.x=e.clientX;lk.y=e.clientY}});
+ else if(e.pointerId===lk.id){const k=sens();P.yaw-=(e.clientX-lk.x)*k;P.pitch-=(e.clientY-lk.y)*k;lk.x=e.clientX;lk.y=e.clientY}});
 const up=e=>{if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;jb.style.display=jk.style.display="none"}if(e.pointerId===lk.id)lk.id=null};
 addEventListener("pointerup",up);addEventListener("pointercancel",up);
 function btn(id,down,upf){const e=$(id);e.addEventListener("pointerdown",ev=>{ev.preventDefault();if(S.paused)return;e.classList.add("down");down()});["pointerup","pointercancel","pointerleave"].forEach(t=>e.addEventListener(t,()=>{if(e.classList.contains("down")){e.classList.remove("down");if(upf)upf()}}))}
@@ -1137,12 +1123,12 @@ function resumeGame(){if(!S.paused)return;["pm","ps","pc"].forEach(i=>$(i).class
 function restartMatch(){if(S.mode!=="solo")return;["pm","ps","pc"].forEach(i=>$(i).classList.remove("on"));S.paused=false;$("ctl").style.pointerEvents="";t0=performance.now();begin("solo",0,curMapI)}
 function leaveMatch(){const online=S.mode==="online";["pm","ps","pc"].forEach(i=>$(i).classList.remove("on"));S.paused=false;S.on=false;S.over=false;bots.forEach(b=>{b.g.visible=false;b.dead=1e9});clearRemotes();stopReload();
  S.mode="menu";if(online&&ws){const w_=ws;ws=null;try{w_.close()}catch(e){}}stopAudio();$("ctl").style.pointerEvents="";scr("m-main")}
-function openSettings(){$("s-sens").value=SV.sens;$("s-vol").value=Math.round(SV.vol*100);$("s-mus").value=Math.round(SV.mus*100);$("s-q").value=SV.q;$("s-w").value=SV.wx||0;$("s-aa").value=SV.aa;$("pm").classList.remove("on");$("ps").classList.add("on")}
+function openSettings(){$("s-sens").value=SV.sens;$("s-vol").value=Math.round(SV.vol*100);$("s-mus").value=Math.round(SV.mus*100);$("s-q").value=SV.q;$("s-w").value=SV.wx||0;$("pm").classList.remove("on");$("ps").classList.add("on")}
 $("b-pause").addEventListener("pointerdown",e=>{e.preventDefault();pauseGame()});
 $("p-res").onclick=resumeGame;$("p-rst").onclick=restartMatch;$("p-menu").onclick=()=>{$("pm").classList.remove("on");$("pc").classList.add("on")};$("p-set").onclick=openSettings;
 $("p-yes").onclick=leaveMatch;$("p-no").onclick=()=>{$("pc").classList.remove("on");$("pm").classList.add("on")};$("p-sback").onclick=()=>{$("ps").classList.remove("on");$("pm").classList.add("on")};
 $("s-sens").oninput=e=>{SV.sens=+e.target.value;$("sens").value=SV.sens;persist()};$("s-vol").oninput=e=>{SV.vol=e.target.value/100;if(SB)SB.gain.value=SV.vol;persist()};
-$("s-mus").oninput=e=>{SV.mus=e.target.value/100;if(MB)MB.gain.value=SV.mus*.5;persist()};$("s-w").onchange=e=>{SV.wx=+e.target.value;applyWeather();persist()};$("s-aa").onchange=e=>{SV.aa=+e.target.value;persist()};$("s-q").onchange=e=>{SV.q=+e.target.value;applyQuality();persist()};
+$("s-mus").oninput=e=>{SV.mus=e.target.value/100;if(MB)MB.gain.value=SV.mus*.5;persist()};$("s-w").onchange=e=>{SV.wx=+e.target.value;applyWeather();persist()};$("s-q").onchange=e=>{SV.q=+e.target.value;applyQuality();persist()};
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseGame()});addEventListener("pagehide",pauseGame);
 document.addEventListener("pointerlockchange",()=>{if(!document.pointerLockElement&&!touchDev&&S.on&&!S.over&&!S.paused)pauseGame()});
 addEventListener("keydown",e=>{if(!S.on)return;if(e.code==="Escape"||e.code==="KeyP"){S.paused?resumeGame():pauseGame();return}if(S.paused)return;keys[e.code]=true;if(e.code==="KeyR")startReload();if(e.code==="KeyE")useDoor();if(e.code==="Space"){e.preventDefault();jump()}if(e.code==="KeyC")P.crouch=!P.crouch;if(e.code==="KeyQ"||e.code==="Tab"){e.preventDefault();swapW()}
@@ -1226,7 +1212,6 @@ function loop(){requestAnimationFrame(loop);const n=performance.now();let dt=Mat
    P.mv+=((P.gr?Math.min(1,l):0)-P.mv)*Math.min(1,dt*8);
    if(l>.1&&P.gr){bob+=dt*sp*1.5;stepT-=dt*sp;if(stepT<=0){stepT=2.2;snd("step_"+surfOf(gaE,P.x,P.z))}}else stepT=0;
    if(P.reloading){P.rt+=dt;$("rlb").style.width=Math.min(100,P.rt/w.rel*100)+"%";if(P.rt>=w.rel){const a=AM[P.w],take=Math.min(w.mag-a.m,a.r);a.m+=take;a.r-=take;stopReload();hud()}}
-   aimHelp(dt);
    if(AM[P.w].m<=0&&AM[P.w].r>0)startReload();
    if(fireAds&&(P.swT>0||P.dead)){P.ads=fireAds=adsWait=firing=false}
    if(adsWait&&!P.ads)adsWait=fireAds=false;
