@@ -1240,10 +1240,10 @@ function loop(){requestAnimationFrame(loop);const n=performance.now();let dt=Mat
  cam.position.set(P.x,P.cy+P.ch-P.land*.6+Math.sin(bob*2)*.012*P.mv,P.z);cam.rotation.set(clamp(P.pitch,-1.4,1.4)+P.kick+P.land*.7,P.yaw,Math.sin(bob)*.006*P.mv);
  const dyw=P.yaw-lastYaw;lastYaw=P.yaw;sway+=(clamp(-dyw*1.2,-.05,.05)-sway)*Math.min(1,dt*8);gz+=(0-gz)*Math.min(1,dt*14);
  const tt=n/1000,rd=P.reloading?Math.sin(Math.min(1,P.rt/w.rel)*Math.PI):0,sw=P.swT>0?Math.sin(P.swT/.36*Math.PI):0,ia=1-adsT*.7,ba=(P.sprint?.03:.014)*P.mv*(1-adsT*.85),bx_=Math.sin(bob)*ba,by_=Math.abs(Math.cos(bob))*ba*.6;
- gun.position.set(.19*(1-adsT)+bx_+sway+Math.sin(tt*1.2)*.0025*ia+.03*spT,-.2*(1-adsT)+(ADSY[P.w]-(w.scope?0:.032))*adsT+by_-rd*.2-sw*.35-.04*spT+Math.sin(tt*1.7)*.003*ia,-.46*(1-adsT)-.34*adsT+gz);
+ gun.position.set(.19*(1-adsT)+bx_+sway+Math.sin(tt*1.2)*.0025*ia+.03*spT,-.2*(1-adsT)+ADSY[P.w]*adsT+by_-rd*.2-sw*.35-.04*spT+Math.sin(tt*1.7)*.003*ia,-.46*(1-adsT)-.34*adsT+gz);
  gun.rotation.set(gz*2.2+rd*.55+.2*spT+.7*sw,.04*(1-adsT),rd*.7-.15*spT);
  gun.userData.lh.position.set(-.1*rd,-.25*rd,.12*rd);gun.visible=!(w.scope&&adsT>.6);if(gun.userData.upd)gun.userData.upd(P.reloading?clamp(P.rt/w.rel,0,1):0,time-lastShotT);gunFx(tt);swingCharm(dt);
- $("scope").style.display=(w.scope&&adsT>.6)?"block":"none";$("cross").style.display=(w.scope&&adsT>.6)?"none":"block";
+ $("scope").style.display=(w.scope&&adsT>.6)?"block":"none";$("cross").style.display=adsT>.6?"none":"block";
  $("b-aim").classList.toggle("on",P.ads);$("b-crch").classList.toggle("on",P.crouch);
  if(fl>0){fl-=dt;if(fl<=0){flash.visible=false;flashL.intensity=0}}
  sun.target.position.set(P.x,0,P.z);sun.position.set(P.x+MAP.sp[0],MAP.sp[1],P.z+MAP.sp[2]);
