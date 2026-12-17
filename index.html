@@ -55,7 +55,7 @@ input{font:700 20px "Arial Narrow",system-ui,sans-serif;text-align:center;paddin
 .cb{position:absolute;width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.65);background:rgba(20,28,38,.5);color:#fff;font:800 12px "Arial Narrow",system-ui,sans-serif;touch-action:none;-webkit-tap-highlight-color:transparent;padding:0}
 .cb.down,.cb.on{background:rgba(255,77,58,.7)}
 #b-fire{width:96px;height:96px;right:6px;bottom:6px;font-size:18px;background:rgba(255,77,58,.4)}
-#b-fire2{position:fixed;z-index:4;display:none;left:calc(14px + env(safe-area-inset-left,0px));top:36%;width:64px;height:64px;background:rgba(255,77,58,.35)}#ctl[style*="block"]~#b-fire2{display:block}#lock{position:fixed;z-index:3;left:50%;top:50%;width:26px;height:26px;margin:-15px 0 0 -15px;border:2px solid #ff4d3a;border-radius:50%;pointer-events:none;display:none}#b-rel{right:112px;bottom:10px}#b-aim{right:8px;bottom:112px}#b-jump{right:80px;bottom:108px;width:56px;height:56px}#b-crch{right:150px;bottom:88px;width:56px;height:56px}#b-swap{right:8px;bottom:184px;width:52px;height:52px}
+#b-fire2{position:fixed;z-index:4;display:none;left:calc(14px + env(safe-area-inset-left,0px));top:36%;width:64px;height:64px;background:rgba(255,77,58,.35)}#ctl[style*="block"]~#b-fire2{display:block}#lock{position:fixed;z-index:3;left:50%;top:50%;width:26px;height:26px;margin:-15px 0 0 -15px;border:2px solid #ff4d3a;border-radius:50%;pointer-events:none;display:none}#b-run{right:150px;bottom:154px;width:52px;height:52px}#b-rel{right:112px;bottom:10px}#b-aim{right:8px;bottom:112px}#b-jump{right:80px;bottom:108px;width:56px;height:56px}#b-crch{right:150px;bottom:88px;width:56px;height:56px}#b-swap{right:8px;bottom:184px;width:52px;height:52px}
 #tm{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:22px;letter-spacing:2px}
 #ammo{position:absolute;left:50%;bottom:calc(4px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:baseline;column-gap:5px;font-size:11px;min-width:105px;padding:2px 8px 4px;line-height:1.15;justify-content:center;flex-wrap:wrap}
 #ammo b{font-size:20px}#ammo.low b{color:var(--hit)}
@@ -86,7 +86,7 @@ html,body{height:100dvh}
   <div id="ammo" class="p"><span id="wn">AR-9</span><b id="am">30</b><i>/</i><span id="ar">120</span><div id="rl"><div id="rlb"></div></div></div>
   <div id="feed"></div><div id="cross"></div><div id="hitm"></div><div id="msg"></div><div id="msg2"></div><div id="elim"></div><div id="scope"></div>
 </div>
-<div id="ctl"><button id="b-fire" class="cb">FIRE</button><button id="b-rel" class="cb">RELOAD</button><button id="b-aim" class="cb">AIM</button><button id="b-jump" class="cb">JUMP</button><button id="b-crch" class="cb">CROUCH</button><button id="b-swap" class="cb">SWAP</button><button id="b-use" class="cb">USE</button></div><button id="b-fire2" class="cb">FIRE</button><div id="lock"></div><div id="jb"></div><div id="jk"></div>
+<div id="ctl"><button id="b-fire" class="cb">FIRE</button><button id="b-rel" class="cb">RELOAD</button><button id="b-aim" class="cb">AIM</button><button id="b-jump" class="cb">JUMP</button><button id="b-crch" class="cb">CROUCH</button><button id="b-swap" class="cb">SWAP</button><button id="b-use" class="cb">USE</button><button id="b-run" class="cb">RUN</button></div><button id="b-fire2" class="cb">FIRE</button><div id="lock"></div><div id="jb"></div><div id="jk"></div>
 
 <div id="menu">
   <div class="scr on" id="m-main"><h1>Arena Strike</h1>
@@ -101,7 +101,7 @@ html,body{height:100dvh}
     <p>Look sensitivity <input type="range" id="sens" min="1" max="10" style="width:150px;padding:0"></p>
     <div class="st" id="st1"></div>
     <p>For true full screen on iPhone: open this page in Safari, tap Share, then Add to Home Screen.</p>
-    <p>Phone: left thumb moves, right thumb aims. Guns fire by themselves when your crosshair is on an enemy, and you can drag on FIRE to aim. FIRE, RELOAD, AIM, JUMP, CROUCH and SWAP are on the right.<br>Computer: WASD, mouse, click to shoot. Kills earn 10 coins, a match win earns 50.</p>
+    <p>Phone: left thumb moves, right thumb aims. In Simple mode, guns fire by themselves when your crosshair is on an enemy. Turn it off in Settings for FIRE buttons. FIRE, RELOAD, AIM, JUMP, CROUCH and SWAP are on the right.<br>Computer: WASD, mouse, click to shoot. Kills earn 10 coins, a match win earns 50.</p>
   </div>
   <div class="scr" id="m-maps" style="max-width:780px"><h2>Choose a map</h2><div id="mapcards"></div><button class="btn" id="b-mback">Back</button></div>
   <div class="scr" id="m-shop"><h2>Shop</h2><p>Coins: <b id="c2">0</b></p><div class="row"><button class="btn" id="tab-sk">Gun skins</button><button class="btn" id="tab-ch">Charms</button></div><div class="st" id="sh-st"></div><div id="items"></div><button class="btn" id="b-sback">Back</button></div>
@@ -120,7 +120,7 @@ html,body{height:100dvh}
 <button id="b-pause">II</button>
 <div id="pm" class="ov"><div class="pbox"><h2>PAUSED</h2><button class="btn pri" id="p-res">RESUME GAME</button><button class="btn" id="p-rst">RESTART MATCH</button><button class="btn" id="p-menu">RETURN TO MAIN MENU</button><button class="btn" id="p-set">SETTINGS</button></div></div>
 <div id="pc" class="ov"><div class="pbox"><p>Are you sure you want to leave this match? Your current match progress will be lost.</p><div class="row"><button class="btn pri" id="p-yes" style="margin:6px;width:40%">YES</button><button class="btn" id="p-no" style="margin:6px;width:40%">NO</button></div></div></div>
-<div id="ps" class="ov"><div class="pbox"><h2>SETTINGS</h2><label>Look sensitivity<input type="range" id="s-sens" min="1" max="10"></label><label>Sound volume<input type="range" id="s-vol" min="0" max="100"></label><label>Music volume<input type="range" id="s-mus" min="0" max="100"></label><label>Auto fire (phone)<select id="s-af"><option value="1">On</option><option value="0">Off</option></select></label><label>Aim assist (phone)<select id="s-aa"><option value="1">On</option><option value="0">Off</option></select></label><label>Fire button also aims<select id="s-fa"><option value="1">On</option><option value="0">Off</option></select></label><label>Weather<select id="s-w"><option value="0">Clear</option><option value="1">Overcast</option><option value="2">Fog</option><option value="3">Light rain</option></select></label><label>Graphics quality<select id="s-q"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option></select></label><button class="btn pri" id="p-sback">BACK</button></div></div>
+<div id="ps" class="ov"><div class="pbox"><h2>SETTINGS</h2><label>Look sensitivity<input type="range" id="s-sens" min="1" max="10"></label><label>Sound volume<input type="range" id="s-vol" min="0" max="100"></label><label>Music volume<input type="range" id="s-mus" min="0" max="100"></label><label>Simple mode (auto fire)<select id="s-sm"><option value="1">On</option><option value="0">Off</option></select></label><label>Aim assist while aiming<select id="s-aa"><option value="1">On</option><option value="0">Off</option></select></label><label>Advanced: AR-9 FIRE aims first<select id="s-ad0"><option value="1">On</option><option value="0">Off</option></select></label><label>Advanced: VK-7 FIRE aims first<select id="s-ad1"><option value="1">On</option><option value="0">Off</option></select></label><label>Advanced: M12 FIRE aims first<select id="s-ad2"><option value="1">On</option><option value="0">Off</option></select></label><label>Advanced: DMR-X FIRE aims first<select id="s-ad3"><option value="1">On</option><option value="0">Off</option></select></label><label>Weather<select id="s-w"><option value="0">Clear</option><option value="1">Overcast</option><option value="2">Fog</option><option value="3">Light rain</option></select></label><label>Graphics quality<select id="s-q"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option></select></label><button class="btn pri" id="p-sback">BACK</button></div></div>
 <div id="inst" class="ov"><div class="pbox"><h2>PLAY FULL SCREEN</h2><p>On iPhone, Arena Strike runs best as an app. Open this page in Safari, tap the Share button, then Add to Home Screen. Start the game from the new Home Screen icon for a full-screen game with no browser bars.</p><button class="btn pri" id="i-ok">GOT IT</button></div></div>
 <div id="rot">Turn your phone sideways to play.</div>
 
@@ -132,7 +132,7 @@ const touchDev=matchMedia("(pointer:coarse)").matches||"ontouchstart" in window;
 // ---- save data and skins
 const SKINS=[{id:0,n:"Stock",c:0x2a313a,p:0,m:.6},{id:1,n:"Crimson",c:0xb3202a,p:150,m:.7},{id:2,n:"Arctic",c:0xcfe8f5,p:200,m:.4},{id:3,n:"Gold",c:0xd4a72c,p:400,m:1},{id:4,n:"Neon mint",c:0x18e6a0,e:0x0a8f64,p:300,m:.5},{id:5,n:"Violet flame",c:0x7a3cff,e:0x3b12a8,p:500,m:.5}]; // replaced by the server's shop list when online
 const skinOf=id=>SKINS.find(s=>s.id===id)||SKINS[0];
-const SV={coins:0,own:[0],eq:0,charms:[0],ch:0,name:"",sens:5,vol:.8,mus:.35,q:touchDev?1:2,inst:0,wx:0,af:touchDev?1:0,aa:1,fa:0};
+const SV={coins:0,own:[0],eq:0,charms:[0],ch:0,name:"",sens:5,vol:.8,mus:.35,q:touchDev?1:2,inst:0,wx:0,sm:1,aa:1,ad0:1,ad1:1,ad2:0,ad3:1};
 try{Object.assign(SV,JSON.parse(localStorage.getItem("as_save")||"{}"))}catch(e){}
 // ACC is set while logged in. Then SV.coins/own/eq mirror the server, and the guest values are parked in GUEST so they are never mixed.
 let ACC=null;const GUEST={};
@@ -920,11 +920,12 @@ function impact(p,wh){const m=wh.b.door?"wood":wh.b.mat,a=Math.abs(wh.ax),sg=wh.
 let aimK=1,snapT=0,wasAds=false,onFoeT=0;
 function aimHelp(dt){
  aimK=1;let auto=false;
+ $("b-fire").style.display=$("b-fire2").style.display=SV.sm?"none":"";
  const live=touchDev&&S.on&&!S.paused&&!S.over&&!P.dead,lock=$("lock");
  if(P.ads&&!wasAds)snapT=.18;wasAds=P.ads;snapT-=dt;
  if(!live){onFoeT=0;lock.style.display="none";return false}
  const range=[45,30,14,80][P.w],foes=(S.mode==="solo"?bots:Object.values(remotes)).filter(b=>!b.dead&&!b.d&&b.g.visible),c=cam.position;
- if(SV.aa){let best=null,ba=.25;
+ if(SV.aa&&P.ads){let best=null,ba=.25;
   for(const b of foes){const q=b.g.position,dx=q.x-c.x,dy=q.y+1.15-c.y,dz=q.z-c.z,h=Math.hypot(dx,dz);if(h>range*1.3)continue;
    let ey=Math.atan2(-dx,-dz)-P.yaw;ey=Math.atan2(Math.sin(ey),Math.cos(ey));const ep=Math.atan2(dy,h)-P.pitch,a=Math.hypot(ey,ep);
    if(a<ba&&los(c.x,c.y,c.z,q.x,q.y+1.15,q.z)){ba=a;best={ey,ep,h}}}
@@ -936,7 +937,7 @@ function aimHelp(dt){
  const hit=ray.intersectObjects(foes.flatMap(b=>b.meshes),false)[0],o=ray.ray.origin,d=ray.ray.direction,w=rayWorld(o.x,o.y,o.z,d.x,d.y,d.z,80);
  const on=!!hit&&hit.distance<range&&(!w||hit.distance<w.t);
  onFoeT=on?onFoeT+dt:0;lock.style.display=on?"block":"none";
- auto=!!SV.af&&onFoeT>.1&&(P.w!==3||P.ads); // sniper only fires by itself while aiming
+ auto=!!SV.sm&&onFoeT>.1&&(P.w!==3||P.ads); // sniper only fires by itself while aiming
  return auto}
 function shoot(now){const w=WP[P.w],a=AM[P.w];if(P.dead||S.over||S.paused||P.reloading||P.swT>0||now-last<w.rate)return false;
  if(a.m<=0){if(now-lastEmpty>.35){lastEmpty=now;snd("empty");flashMsg("MAGAZINE EMPTY - PRESS RELOAD")}return true}
@@ -1131,13 +1132,13 @@ addEventListener("pointermove",e=>{if(S.paused)return;if(e.pointerId===joy.id){l
 const up=e=>{if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;jb.style.display=jk.style.display="none"}if(e.pointerId===lk.id)lk.id=null};
 addEventListener("pointerup",up);addEventListener("pointercancel",up);
 function btn(id,down,upf){const e=$(id);e.addEventListener("pointerdown",ev=>{ev.preventDefault();if(S.paused)return;e.classList.add("down");down()});["pointerup","pointercancel","pointerleave"].forEach(t=>e.addEventListener(t,()=>{if(e.classList.contains("down")){e.classList.remove("down");if(upf)upf()}}))}
-let fireAds=false;
+let fireAds=false,adsWait=false,letGo=false,autoRun=false,slideT=0;
 for(const id of["b-fire","b-fire2"]){
- btn(id,()=>{firing=true;fireEdge=true;if(SV.fa&&!P.ads){P.ads=true;fireAds=true}},()=>{firing=$("b-fire").classList.contains("down")||$("b-fire2").classList.contains("down");if(!firing&&fireAds){P.ads=false;fireAds=false}});
+ btn(id,()=>{if(id==="b-fire"&&SV["ad"+P.w]&&(!P.ads||fireAds)){P.ads=fireAds=adsWait=true;letGo=false}firing=true;fireEdge=true},()=>{firing=$("b-fire").classList.contains("down")||$("b-fire2").classList.contains("down");if(!firing&&fireAds){if(adsWait)letGo=true;else P.ads=fireAds=false}});
  // dragging on a fire button also turns the view, so one thumb can aim and shoot
  $(id).addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse"&&!S.paused){lk.id=e.pointerId;lk.x=e.clientX;lk.y=e.clientY}});
 }
-btn("b-rel",startReload);btn("b-aim",()=>{P.ads=!P.ads});btn("b-jump",jump);btn("b-crch",()=>{P.crouch=!P.crouch});btn("b-swap",()=>swapW());btn("b-use",useDoor);
+btn("b-rel",startReload);btn("b-aim",()=>{P.ads=!P.ads});btn("b-jump",jump);btn("b-crch",()=>{if(P.sprint){slideT=.6;P.crouch=true}else P.crouch=!P.crouch});btn("b-run",()=>{autoRun=!autoRun;if(autoRun){P.crouch=false;P.ads=false}});btn("b-swap",()=>swapW());btn("b-use",useDoor);
 // ---- pause system (one central flag: S.paused)
 function pauseGame(){if(!S.on||S.over||S.paused)return;S.paused=true;firing=false;fireEdge=false;joy.id=lk.id=null;joy.x=joy.y=0;jb.style.display=jk.style.display="none";Object.keys(keys).forEach(k=>keys[k]=false);
  ["b-fire","b-fire2","b-rel","b-aim","b-jump","b-crch","b-swap","b-use"].forEach(i=>$(i).classList.remove("down"));$("ctl").style.pointerEvents="none";$("p-rst").style.display=S.mode==="solo"?"block":"none";$("pm").classList.add("on");
@@ -1146,12 +1147,12 @@ function resumeGame(){if(!S.paused)return;["pm","ps","pc"].forEach(i=>$(i).class
 function restartMatch(){if(S.mode!=="solo")return;["pm","ps","pc"].forEach(i=>$(i).classList.remove("on"));S.paused=false;$("ctl").style.pointerEvents="";t0=performance.now();begin("solo",0,curMapI)}
 function leaveMatch(){const online=S.mode==="online";["pm","ps","pc"].forEach(i=>$(i).classList.remove("on"));S.paused=false;S.on=false;S.over=false;bots.forEach(b=>{b.g.visible=false;b.dead=1e9});clearRemotes();stopReload();
  S.mode="menu";if(online&&ws){const w_=ws;ws=null;try{w_.close()}catch(e){}}stopAudio();$("ctl").style.pointerEvents="";scr("m-main")}
-function openSettings(){$("s-sens").value=SV.sens;$("s-vol").value=Math.round(SV.vol*100);$("s-mus").value=Math.round(SV.mus*100);$("s-q").value=SV.q;$("s-w").value=SV.wx||0;["af","aa","fa"].forEach(k=>$("s-"+k).value=SV[k]);$("pm").classList.remove("on");$("ps").classList.add("on")}
+function openSettings(){$("s-sens").value=SV.sens;$("s-vol").value=Math.round(SV.vol*100);$("s-mus").value=Math.round(SV.mus*100);$("s-q").value=SV.q;$("s-w").value=SV.wx||0;["sm","aa","ad0","ad1","ad2","ad3"].forEach(k=>$("s-"+k).value=SV[k]);$("pm").classList.remove("on");$("ps").classList.add("on")}
 $("b-pause").addEventListener("pointerdown",e=>{e.preventDefault();pauseGame()});
 $("p-res").onclick=resumeGame;$("p-rst").onclick=restartMatch;$("p-menu").onclick=()=>{$("pm").classList.remove("on");$("pc").classList.add("on")};$("p-set").onclick=openSettings;
 $("p-yes").onclick=leaveMatch;$("p-no").onclick=()=>{$("pc").classList.remove("on");$("pm").classList.add("on")};$("p-sback").onclick=()=>{$("ps").classList.remove("on");$("pm").classList.add("on")};
 $("s-sens").oninput=e=>{SV.sens=+e.target.value;$("sens").value=SV.sens;persist()};$("s-vol").oninput=e=>{SV.vol=e.target.value/100;if(SB)SB.gain.value=SV.vol;persist()};
-$("s-mus").oninput=e=>{SV.mus=e.target.value/100;if(MB)MB.gain.value=SV.mus*.5;persist()};$("s-w").onchange=e=>{SV.wx=+e.target.value;applyWeather();persist()};["af","aa","fa"].forEach(k=>$("s-"+k).onchange=e=>{SV[k]=+e.target.value;persist()});$("s-q").onchange=e=>{SV.q=+e.target.value;applyQuality();persist()};
+$("s-mus").oninput=e=>{SV.mus=e.target.value/100;if(MB)MB.gain.value=SV.mus*.5;persist()};$("s-w").onchange=e=>{SV.wx=+e.target.value;applyWeather();persist()};["sm","aa","ad0","ad1","ad2","ad3"].forEach(k=>$("s-"+k).onchange=e=>{SV[k]=+e.target.value;persist()});$("s-q").onchange=e=>{SV.q=+e.target.value;applyQuality();persist()};
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseGame()});addEventListener("pagehide",pauseGame);
 document.addEventListener("pointerlockchange",()=>{if(!document.pointerLockElement&&!touchDev&&S.on&&!S.over&&!S.paused)pauseGame()});
 addEventListener("keydown",e=>{if(!S.on)return;if(e.code==="Escape"||e.code==="KeyP"){S.paused?resumeGame():pauseGame();return}if(S.paused)return;keys[e.code]=true;if(e.code==="KeyR")startReload();if(e.code==="KeyE")useDoor();if(e.code==="Space"){e.preventDefault();jump()}if(e.code==="KeyC")P.crouch=!P.crouch;if(e.code==="KeyQ"||e.code==="Tab"){e.preventDefault();swapW()}
@@ -1227,17 +1228,19 @@ function loop(){requestAnimationFrame(loop);const n=performance.now();let dt=Mat
   if(P.swT>0){P.swT+=dt;if(!P.swDone&&P.swT>=.18){P.swDone=true;P.w=P.swTo;setGun(P.w);hud();flashMsg(WP[P.w].n)}if(P.swT>=.36)P.swT=0}
   if(P.dead>0){P.dead-=dt;if(P.dead<=0){const s=spawnPt(-1);P.x=s[0];P.z=s[1];P.y=0;P.cy=0;P.vy=0;P.gr=true;P.hp=100;P.dead=0;P.crouch=false;stopReload();AM.forEach((a,i)=>{a.m=WP[i].mag;a.r=WP[i].res});$("msg").textContent="";hud()}}
   else{P.hurtT+=dt;if(P.hurtT>5&&P.hp<100){P.hp=Math.min(100,P.hp+25*dt);hud()}
-   let mx=joy.x+((keys.KeyD?1:0)-(keys.KeyA?1:0)),mz=joy.y+((keys.KeyS?1:0)-(keys.KeyW?1:0));const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}
-   P.sprint=!P.ads&&!P.crouch&&P.gr&&(touchDev?l>.97:!!keys.ShiftLeft&&l>.1);
-   const sp=(P.sprint?7:4.8)*(P.crouch?.55:1)*(P.ads?.6:1),c=Math.cos(P.yaw),s=Math.sin(P.yaw);
+   let mx=joy.x+((keys.KeyD?1:0)-(keys.KeyA?1:0)),mz=joy.y+((keys.KeyS?1:0)-(keys.KeyW?1:0));if(P.dead||P.ads||firing||joy.y>.5)autoRun=false;slideT-=dt;if(autoRun||slideT>0){mx=autoRun?mx:0;mz=-1}const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}
+   P.sprint=!P.ads&&!P.crouch&&P.gr&&(touchDev?l>.97&&mz<-.7:!!keys.ShiftLeft&&l>.1);
+   const sp=slideT>0?4+10*slideT:(P.sprint?7:4.8)*(P.crouch?.55:1)*(P.ads?.6:1),c=Math.cos(P.yaw),s=Math.sin(P.yaw);
    P.x+=(mx*c+mz*s)*sp*dt;P.z+=(-mx*s+mz*c)*sp*dt;resolve(P,.5);
    const imp=stepY(P,dt);if(imp>2){P.land=.1+Math.min(.1,imp*.012);snd("land")}
    P.mv+=((P.gr?Math.min(1,l):0)-P.mv)*Math.min(1,dt*8);
    if(l>.1&&P.gr){bob+=dt*sp*1.5;stepT-=dt*sp;if(stepT<=0){stepT=2.2;snd("step_"+surfOf(gaE,P.x,P.z))}}else stepT=0;
    if(P.reloading){P.rt+=dt;$("rlb").style.width=Math.min(100,P.rt/w.rel*100)+"%";if(P.rt>=w.rel){const a=AM[P.w],take=Math.min(w.mag-a.m,a.r);a.m+=take;a.r-=take;stopReload();hud()}}
    const auto=aimHelp(dt);
-   if((firing||auto)&&AM[P.w].m<=0)startReload();
-   if((auto||firing&&(w.auto||fireEdge))&&shoot(time))fireEdge=false}
+   if(AM[P.w].m<=0&&AM[P.w].r>0)startReload();
+   if(adsWait&&(P.swT>0||P.dead||!P.ads)){adsWait=fireAds=false;P.ads=false}
+   if(adsWait&&adsT>.8&&shoot(time)){adsWait=fireEdge=false;if(letGo)P.ads=fireAds=false}
+   if(!adsWait&&(auto||firing&&(w.auto||fireEdge))&&shoot(time))fireEdge=false}
   P.pitch=clamp(P.pitch,-1.4,1.4);
   const ents=[{x:P.x,y:P.y,z:P.z,bot:false}];
   if(S.mode==="online"){sendT-=dt;if(sendT<=0){sendT=.05;net({t:"s",x:+P.x.toFixed(2),z:+P.z.toFixed(2),y:+P.y.toFixed(2),yaw:+P.yaw.toFixed(2),d:P.dead>0?1:0})}
