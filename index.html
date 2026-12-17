@@ -62,7 +62,7 @@ input{font:700 20px "Arial Narrow",system-ui,sans-serif;text-align:center;paddin
 #rl{width:100%;height:3px;background:#222;border-radius:2px;overflow:hidden}#rlb{height:100%;width:0;background:#7fd0ff}
 #msg2{position:absolute;left:0;right:0;top:62%;text-align:center;font-size:20px;font-weight:800;color:#ffd36b;text-shadow:0 2px 6px #000}
 #elim{position:absolute;left:0;right:0;top:20%;text-align:center;font-size:26px;font-weight:800;opacity:0;transition:opacity .5s;text-shadow:0 2px 8px #000}#elim.on{opacity:1;transition:none}
-#scope{position:absolute;inset:0;display:none;background:radial-gradient(circle at center,transparent 0,transparent 26vmin,#000 27vmin)}
+#sight{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-28px 0 0 -28px;border:2px solid rgba(255,60,40,.55);border-radius:50%;display:none}#sight:after{content:"";position:absolute;left:23px;top:23px;width:6px;height:6px;border-radius:50%;background:#ff3c28;box-shadow:0 0 0 1px rgba(255,255,255,.8)}#scope{position:absolute;inset:0;display:none;background:radial-gradient(circle at center,transparent 0,transparent 26vmin,#000 27vmin)}
 #scope:before,#scope:after{content:"";position:absolute;background:#000;left:50%;top:50%}#scope:before{width:1px;height:52vmin;margin-top:-26vmin}#scope:after{height:1px;width:52vmin;margin-left:-26vmin}
 #mapcards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;margin:10px 0}
 .mp canvas{width:100%;border-radius:8px}.mp .tag{color:#9fc0e0;font-size:13px;margin:2px 0}.mp p{font-size:13px;margin:4px 0 8px;opacity:.85}
@@ -84,7 +84,7 @@ html,body{height:100dvh}
   <div id="score" class="p"><span id="k">0</span> kills &nbsp; <span id="d">0</span> deaths<div id="hp"><div id="hpb"></div></div><small>HP <span id="hpn">100</span></small></div>
   <div id="tm" class="p">0:00</div>
   <div id="ammo" class="p"><span id="wn">AR-9</span><b id="am">30</b><i>/</i><span id="ar">120</span><div id="rl"><div id="rlb"></div></div></div>
-  <div id="feed"></div><div id="cross"></div><div id="hitm"></div><div id="msg"></div><div id="msg2"></div><div id="elim"></div><div id="scope"></div>
+  <div id="feed"></div><div id="cross"></div><div id="hitm"></div><div id="msg"></div><div id="msg2"></div><div id="elim"></div><div id="scope"></div><div id="sight"></div>
 </div>
 <div id="ctl"><button id="b-fire" class="cb">FIRE</button><button id="b-rel" class="cb">RELOAD</button><button id="b-aim" class="cb">AIM</button><button id="b-jump" class="cb">JUMP</button><button id="b-crch" class="cb">CROUCH</button><button id="b-swap" class="cb">SWAP</button><button id="b-use" class="cb">USE</button></div><div id="jb"></div><div id="jk"></div>
 
@@ -1242,8 +1242,8 @@ function loop(){requestAnimationFrame(loop);const n=performance.now();let dt=Mat
  const tt=n/1000,rd=P.reloading?Math.sin(Math.min(1,P.rt/w.rel)*Math.PI):0,sw=P.swT>0?Math.sin(P.swT/.36*Math.PI):0,ia=1-adsT*.7,ba=(P.sprint?.03:.014)*P.mv*(1-adsT*.85),bx_=Math.sin(bob)*ba,by_=Math.abs(Math.cos(bob))*ba*.6;
  gun.position.set(.19*(1-adsT)+bx_+sway+Math.sin(tt*1.2)*.0025*ia+.03*spT,-.2*(1-adsT)+ADSY[P.w]*adsT+by_-rd*.2-sw*.35-.04*spT+Math.sin(tt*1.7)*.003*ia,-.46*(1-adsT)-.34*adsT+gz);
  gun.rotation.set(gz*2.2+rd*.55+.2*spT+.7*sw,.04*(1-adsT),rd*.7-.15*spT);
- gun.userData.lh.position.set(-.1*rd,-.25*rd,.12*rd);gun.visible=!(w.scope&&adsT>.6);if(gun.userData.upd)gun.userData.upd(P.reloading?clamp(P.rt/w.rel,0,1):0,time-lastShotT);gunFx(tt);swingCharm(dt);
- $("scope").style.display=(w.scope&&adsT>.6)?"block":"none";$("cross").style.display=(w.scope&&adsT>.6)?"none":"block";
+ gun.userData.lh.position.set(-.1*rd,-.25*rd,.12*rd);gun.visible=adsT<=.6;if(gun.userData.upd)gun.userData.upd(P.reloading?clamp(P.rt/w.rel,0,1):0,time-lastShotT);gunFx(tt);swingCharm(dt);
+ $("scope").style.display=(w.scope&&adsT>.6)?"block":"none";$("cross").style.display=adsT>.6?"none":"block";$("sight").style.display=(!w.scope&&adsT>.6)?"block":"none";
  $("b-aim").classList.toggle("on",P.ads);$("b-crch").classList.toggle("on",P.crouch);
  if(fl>0){fl-=dt;if(fl<=0){flash.visible=false;flashL.intensity=0}}
  sun.target.position.set(P.x,0,P.z);sun.position.set(P.x+MAP.sp[0],MAP.sp[1],P.z+MAP.sp[2]);
