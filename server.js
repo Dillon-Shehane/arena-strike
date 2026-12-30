@@ -21,22 +21,28 @@ const EARN=[{id:9001,n:"Veteran 100 kills",c:0x6b1f8a,e:0x3a0f55,p:0,m:.8,pt:"he
 // progress for one kill or win: capped match coins, daily challenges, earned skins
 const XP_DAY=5000,xpOf=u=>u.xp!=null?u.xp:(u.wk||[]).reduce((a,b)=>a+b,0)*100+(u.wins||0)*500;
 const levelOf=u=>Math.min(100,1+Math.floor(Math.sqrt(xpOf(u)/50)));
-function progress(u,ev,w){const d=new Date().toISOString().slice(0,10);if(u.day!==d)Object.assign(u,{day:d,today:0,dk:0,dw:0,xpd:0});
+const weekNo=()=>Math.floor((Date.now()/864e5+3)/7);   // weeks start Monday (UTC)
+const LEVEL_SKINS=[[10,"Neon mint"],[30,"Gilded Oath"],[75,"Dragonscale"]];
+function levelRewards(u){for(const [l,n] of LEVEL_SKINS){const s=levelOf(u)>=l&&db.shop.find(x=>x.n===n);if(s&&!u.own.includes(s.id))u.own.push(s.id)}}
+const bonus=(u,coins,xp)=>{u.coins+=coins;u.xp=xpOf(u)+xp};
+function progress(u,ev,w){if(u.week!==weekNo())Object.assign(u,{week:weekNo(),wkk:0,wkw:0});const d=new Date().toISOString().slice(0,10);if(u.day!==d)Object.assign(u,{day:d,today:0,dk:0,dw:0,xpd:0});
   const gain=Math.max(0,Math.min(ev==="win"?500:100,XP_DAY-(u.xpd||0)));u.xp=xpOf(u)+gain;u.xpd=(u.xpd||0)+gain;
   const n=Math.max(0,Math.min(ev==="win"?WIN_COINS:KILL_COINS,DAY_CAP-u.today));u.today+=n;u.coins+=n;
-  if(ev==="win"){u.wins=(u.wins||0)+1;if(++u.dw===1)u.coins+=100}
-  else{u.wk=u.wk||[0,0,0,0];u.wk[w]++;if(++u.dk===10)u.coins+=100}
+  if(ev==="win"){u.wins=(u.wins||0)+1;if(++u.dw===1)bonus(u,100,250);if(++u.wkw===10)bonus(u,500,1500)}
+  else{u.wk=u.wk||[0,0,0,0];u.wk[w]++;if(++u.dk===10)bonus(u,100,250);if(++u.wkk===100)bonus(u,500,1500)}
   const total=(u.wk||[]).reduce((a,b)=>a+b,0);
   for(const [id,ok] of [[9001,total>=100],[9002,u.wins>=10]])if(ok&&!u.own.includes(id))u.own.push(id);
-  u.coins=Math.min(MAX_COINS,u.coins);save()}
+  levelRewards(u);u.coins=Math.min(MAX_COINS,u.coins);save()}
 const SESSION_DAYS=30,MAX_COINS=1e9;
 const CHARM_PRICES={0:0,1:100,2:150,3:200,4:300,5:500};   // keep in step with CHARMS in index.html
 const DEFAULT_SHOP=[{id:0,n:"Stock",c:0x2a313a,p:0,m:.6},{id:1,n:"Crimson",c:0xb3202a,p:150,m:.7},{id:2,n:"Arctic",c:0xcfe8f5,p:200,m:.4},{id:3,n:"Gold",c:0xd4a72c,p:400,m:1},{id:4,n:"Neon mint",c:0x18e6a0,e:0x0a8f64,p:300,m:.5},{id:5,n:"Violet flame",c:0x7a3cff,e:0x3b12a8,p:500,m:.5}];
-const PATTERNS=["camo","carbon","damascus","hex","tiger","circuit","molten","frost"];   // skin looks the game knows how to draw
+const PATTERNS=["camo","carbon","damascus","hex","tiger","circuit","molten","frost","aurora","dragon","void","gilded"];   // skin looks the game knows how to draw
 const SEED_SKINS=[   // new patterned skins, added once to the shop of an existing game (see load())
 {n:"Digital Camo",c:0x5a6b3a,p:350,m:.45,pt:"camo"},{n:"Carbon Fiber",c:0x4a4f58,p:450,m:.6,pt:"carbon"},{n:"Damascus",c:0x9aa3ad,p:700,m:.9,pt:"damascus"},
 {n:"Hex Armor",c:0x2e6fb0,e:0x39b6ff,p:650,m:.7,pt:"hex"},{n:"Tiger Stripe",c:0xd9791c,p:400,m:.35,pt:"tiger"},{n:"Circuit Board",c:0x18c070,e:0x14d98a,p:800,m:.6,pt:"circuit"},
 {n:"Molten",c:0xff5a10,e:0xff6a10,p:1000,m:.3,pt:"molten"},{n:"Frostbite",c:0x8fd4f5,e:0x3aa8e8,p:900,m:.5,pt:"frost"}];
+const SKINS_V3=[{n:"Gilded Oath",c:0xc9a23a,p:650,m:.95,pt:"gilded"},{n:"Aurora",c:0x123a5a,e:0x45ffc0,p:850,m:.6,pt:"aurora"},
+{n:"Dragonscale",c:0x8a1420,e:0xffa020,p:1500,m:.8,pt:"dragon"},{n:"Void Rift",c:0x1a0b33,e:0xb06bff,p:1800,m:.7,pt:"void"}];
 let db={users:{},sessions:{},shop:DEFAULT_SHOP,nextSkin:6};
 
 // ---- storage: Upstash Redis when UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN are set (survives Render restarts), otherwise a local file
@@ -66,9 +72,11 @@ async function load(){
   }
   for(const x of EARN)if(!db.shop.some(s=>s.id===x.id))db.shop.push(x);
   const n=Date.now();for(const k of Object.keys(db.sessions))if(db.sessions[k].exp<n)delete db.sessions[k];
+  const fresh=(db.seed|0)<3;
   if((db.seed|0)<2){   // one-time: add the new patterned skins (a skin you already have with the same name is left alone, and deleting one later keeps it deleted)
     const have=new Set(db.shop.map(x=>x.n));for(const x of SEED_SKINS)if(!have.has(x.n))db.shop.push(Object.assign({id:db.nextSkin++},x));
     db.seed=2;save();console.log("Added the new patterned skins to the shop.")}
+  if(fresh){const have=new Set(db.shop.map(x=>x.n));for(const x of SKINS_V3)if(!have.has(x.n))db.shop.push(Object.assign({id:db.nextSkin++},x));db.seed=3;save()}
 }
 let saveT=null,dirty=false,flushing=false;
 async function flush(){
@@ -95,7 +103,7 @@ const save=()=>{dirty=true;if(!saveT)saveT=setTimeout(flush,250)};
 const sha=s=>crypto.createHash("sha256").update(String(s)).digest("hex");
 const scrypt=(pw,salt)=>new Promise((res,rej)=>crypto.scrypt(pw,salt,64,(e,k)=>e?rej(e):res(k.toString("hex"))));
 const NAME_RE=/^[A-Za-z0-9_]{3,12}$/,keyOf=n=>String(n).toLowerCase();
-const pub=u=>({xp:xpOf(u),lvl:levelOf(u),wins:u.wins||0,okills:u.okills||0,deaths:u.deaths||0,name:u.name,coins:u.coins,own:u.own,eq:u.eq,charms:u.charms||[0],charm:u.charm||0,admin:!!u.admin,wk:u.wk||[0,0,0,0],dk:u.dk||0,dw:u.dw||0,day:u.day});
+const pub=u=>(levelRewards(u),{week:u.week===weekNo(),wkk:u.wkk||0,wkw:u.wkw||0,xp:xpOf(u),lvl:levelOf(u),wins:u.wins||0,okills:u.okills||0,deaths:u.deaths||0,name:u.name,coins:u.coins,own:u.own,eq:u.eq,charms:u.charms||[0],charm:u.charm||0,admin:!!u.admin,wk:u.wk||[0,0,0,0],dk:u.dk||0,dw:u.dw||0,day:u.day});
 const int=(v,lo,hi)=>{v=Math.floor(Number(v));return Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):null};
 async function hashNew(pw){const salt=crypto.randomBytes(16).toString("hex");return{salt,hash:await scrypt(pw,salt)}}
 async function pwOk(u,pw){const a=Buffer.from(await scrypt(String(pw),u.salt),"hex"),b=Buffer.from(u.hash,"hex");return a.length===b.length&&crypto.timingSafeEqual(a,b)}
@@ -103,6 +111,7 @@ function newSession(k){const t=crypto.randomBytes(32).toString("hex");db.session
 function userFromToken(t){const s=db.sessions[sha(t||"")];if(!s||s.exp<Date.now())return null;const u=db.users[s.u];return u&&!u.banned?u:null}
 const dropSessions=k=>{for(const h of Object.keys(db.sessions))if(db.sessions[h].u===k)delete db.sessions[h]};
 
+const seen={};   // last time each account checked in, for online status
 const live={},solo={},tries={};   // live[key]=connected player, solo[key]=solo-match state, tries[ip]=recent login attempts
 const pushBal=k=>{const p=live[k],u=db.users[k];if(p&&u)send(p.ws,{t:"bal",u:pub(u)})};
 function limited(ip,max){const n=Date.now(),a=(tries[ip]=(tries[ip]||[]).filter(t=>n-t<6e5));if(a.length>=max)return true;a.push(n);return false}
@@ -162,6 +171,23 @@ async function api(q,r,u){
     const tok=String(q.headers.authorization||"").replace(/^Bearer /,""),me=userFromToken(tok),mk=me&&keyOf(me.name);
     if(!me)return J(r,401,{err:"Please log in again."});
     switch(route){
+      case"POST /api/friends":{
+        seen[mk]=Date.now();me.fr=me.fr||[];me.req=me.req||[];
+        const k=keyOf(b.name||""),t=Object.hasOwn(db.users,k)?db.users[k]:null,drop=(a,x)=>(a||[]).filter(y=>y!==x),
+          link=()=>{me.req=drop(me.req,k);t.req=drop(t.req,mk);if(!me.fr.includes(k))me.fr.push(k);t.fr=t.fr||[];if(!t.fr.includes(mk))t.fr.push(mk)};
+        if(b.action!=="list"){
+          if(!t||k===mk||t.banned)return J(r,404,{err:"No player with that username."});
+          if(b.action==="add"){
+            if(me.fr.includes(k))return J(r,400,{err:"You are already friends."});
+            if(me.fr.length>=100||(t.fr||[]).length>=100)return J(r,400,{err:"A friends list is full."});
+            if(me.req.includes(k))link();else{t.req=t.req||[];if(!t.req.includes(mk)){if(t.req.length>=50)return J(r,400,{err:"That player has too many requests."});t.req.push(mk)}}}
+          else if(b.action==="accept"){if(!me.req.includes(k))return J(r,400,{err:"That request is gone."});if(me.fr.length>=100||(t.fr||[]).length>=100)return J(r,400,{err:"A friends list is full."});link()}
+          else if(b.action==="decline")me.req=drop(me.req,k);
+          else if(b.action==="remove"){me.fr=drop(me.fr,k);t.fr=drop(t.fr,mk)}
+          else return J(r,400,{err:"Unknown action."});
+          save()}
+        const info=x=>db.users[x]&&{name:db.users[x].name,online:!!live[x]||Date.now()-(seen[x]||0)<90000};
+        return J(r,200,{friends:me.fr.map(info).filter(Boolean),requests:me.req.map(info).filter(Boolean)})}
       case"GET /api/me":return J(r,200,{user:pub(me)});
       case"POST /api/logout":delete db.sessions[sha(tok)];save();return J(r,200,{});
       case"POST /api/buy":{
@@ -217,7 +243,7 @@ async function api(q,r,u){
           case"resetPw":{const pw=String(v||"");if(pw.length<6||pw.length>64)return J(r,400,{err:"Password must be 6-64 characters."});Object.assign(t,await hashNew(pw));dropSessions(k);break}
           case"ban":{if(t.admin)return J(r,400,{err:"You cannot ban the admin."});t.banned=true;dropSessions(k);if(live[k])try{live[k].ws.close()}catch(e){}break}
           case"unban":t.banned=false;break;
-          case"delete":{if(t.admin)return J(r,400,{err:"You cannot delete the admin."});dropSessions(k);if(live[k])try{live[k].ws.close()}catch(e){}delete db.users[k];save();log("deleted",t.name);return J(r,200,{});}
+          case"delete":{if(t.admin)return J(r,400,{err:"You cannot delete the admin."});dropSessions(k);if(live[k])try{live[k].ws.close()}catch(e){}delete db.users[k];for(const x of Object.values(db.users)){if(x.fr)x.fr=x.fr.filter(y=>y!==k);if(x.req)x.req=x.req.filter(y=>y!==k)}save();log("deleted",t.name);return J(r,200,{});}
           default:return J(r,400,{err:"Unknown action."});
         }
         save();log(b.action,t.name,v===undefined?"":v);pushBal(k);

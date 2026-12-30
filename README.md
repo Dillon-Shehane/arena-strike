@@ -31,3 +31,6 @@ Open `index.html`, find `const MODELS=[`, and adjust the entry for that weapon:
 | `v` | Raise this number whenever you replace a file, so players download the new one instead of the old copy. |
 
 After changing a file or setting, push to GitHub and let Render redeploy.
+
+# New skins
+Gilded Oath, Aurora, Dragonscale and Void Rift are added to the shop once, on the first server start. In the shop, Inspect shows your current gun wearing a skin.

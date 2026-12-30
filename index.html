@@ -697,6 +697,10 @@ const mb32=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.
  kwrap=(S,fn)=>{for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)fn(a*S,b*S)},
  kline=(ctxs,pts,col,w,S)=>{kwrap(S,(ox,oy)=>{for(const c of ctxs){if(!c)continue;c.strokeStyle=col(c);c.lineWidth=w;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0]+ox,p[1]+oy):c.moveTo(p[0]+ox,p[1]+oy));c.stroke()}})};
 const PAT={
+ aurora:{em:1,f(g,ge,S,c,e){g.fillStyle=kshd(c,.6);g.fillRect(0,0,S,S);for(const x of[g,ge]){x.lineWidth=S/28;for(let b=0;b<4;b++){x.strokeStyle=b%2?kshd(e,.9):"#4a7dff";x.beginPath();for(let i=0;i<=S;i+=4){const y=S*(b+.5)/4+Math.sin(i/S*6.283*2+b)*S/12;i?x.lineTo(i,y):x.moveTo(i,y)}x.stroke()}}}},
+ dragon:{em:1,f(g,ge,S,c,e,R){const n=8,w=S/n;g.fillStyle=kshd(c,.3);g.fillRect(0,0,S,S);for(let r=n*2;r>=-1;r--)for(let q=-1;q<=n;q++){const x=(q+(r&1?.5:0))*w,y=r*w/2;g.beginPath();g.arc(x,y,w/2,0,3.142);g.fillStyle=kshd(c,.6+R()*.6);g.fill();g.strokeStyle="#d9a441";g.lineWidth=S/150;g.stroke();if(R()<.12){ge.strokeStyle=kshd(e,1);ge.lineWidth=S/90;ge.beginPath();ge.arc(x,y,w/2,0,3.142);ge.stroke()}}}},
+ void:{em:1,f(g,ge,S,c,e,R){g.fillStyle=kshd(c,.8);g.fillRect(0,0,S,S);for(let i=0;i<260;i++){const x=R()*S,y=R()*S,r=R()*S/180+.6;for(const t of[g,ge]){t.fillStyle=i%5?"#fff":kshd(e,1);t.fillRect(x,y,r,r)}}ge.strokeStyle=g.strokeStyle=kshd(e,1);for(let k=0;k<3;k++){let x=0,y=R()*S;const y0=y;for(const t of[g,ge]){t.beginPath();t.moveTo(0,y0)}while(x<S){x+=S/10;y=x<S?y0+(R()-.5)*S/6:y0;g.lineTo(x,y);ge.lineTo(x,y)}for(const t of[g,ge]){t.lineWidth=S/120;t.stroke()}}}},
+ gilded:{f(g,ge,S,c){g.fillStyle=kshd(c,.9);g.fillRect(0,0,S,S);const w=S/4;for(let i=0;i<=4;i++)for(let j=0;j<=4;j++)for(let k=1;k<5;k++){g.strokeStyle=k%2?kshd(c,.35):kshd(c,1.4);g.lineWidth=S/150;g.beginPath();g.arc(i*w,j*w,k*w/8,0,6.283);g.stroke();g.strokeRect((i+.5)*w-k*w/20,(j+.5)*w-k*w/20,k*w/10,k*w/10)}}},
  camo:{f(g,_,S,c,e,R){const cols=[kshd(c,.45),kshd(c,.8),kshd(c,1.15),kmix(c,0xc8b88a,.45)];g.fillStyle=cols[1];g.fillRect(0,0,S,S);
   for(const [n,p] of [[8,.55],[16,.38],[32,.22]]){const cl=S/n;for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(R()<p){g.fillStyle=cols[(R()*4)|0];g.fillRect(i*cl,j*cl,cl,cl)}}}},
  carbon:{f(g,_,S,c,e,R){g.fillStyle="#0b0c0e";g.fillRect(0,0,S,S);const n=16,cl=S/n,hi=kmix(0x555a63,c,.25);
@@ -749,7 +753,7 @@ function paint(m,sk,mdl){   // dress a material in a skin
  if(m.metalness!==undefined){m.metalness=sk.m;m.roughness=sk.pt==="carbon"?.28:sk.pt?.4:.5}
  if(m.emissive){m.emissive.setHex(sk.e||0);m.emissiveMap=null;m.emissiveIntensity=1;if(t&&t.em){m.emissiveMap=t.em;if(!sk.e)m.emissive.setHex(0xffffff);GFX.push(m)}}
  m.needsUpdate=true}
-function gunFx(tt){for(let i=0;i<GFX.length;i++)GFX[i].emissiveIntensity=.75+.35*Math.sin(tt*2.6)}
+function gunFx(tt){for(const k in SKT){const p=k.split("|")[0],t=SKT[k];if(/^(aurora|void|dragon|molten|frost|circuit)$/.test(p)){if(t.em)t.em.offset.x=tt*.12%1;if(p==="aurora"||p==="void")t.map.offset.x=tt*.12%1}}for(let i=0;i<GFX.length;i++)GFX[i].emissiveIntensity=.75+.35*Math.sin(tt*2.6)}
 
 // ---- optional real 3D models (.glb files in the models folder). A gun with no file just uses the built-in version.
 // file: path to the .glb   len: gun length in game units (muzzle to stock)   rotY: degrees to spin the model so the barrel points forward (try 0, 90, 180, 270)
@@ -984,7 +988,17 @@ function feed(t){const d=document.createElement("div");d.textContent=t;$("feed")
 function flashMsg(t){$("msg2").textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>{$("msg2").textContent=""},1300)}
 function hud(){const a=AM[P.w],w=WP[P.w];$("k").textContent=S.k;$("d").textContent=S.d;$("hpb").style.width=Math.max(0,P.hp)+"%";$("hpb").style.background=P.hp>35?"var(--ok)":"var(--hit)";$("hpn").textContent=Math.ceil(Math.max(0,P.hp));$("wn").textContent=w.n;$("am").textContent=a.m;$("ar").textContent=a.r;$("ammo").classList.toggle("low",a.m<=Math.ceil(w.mag*.25))}
 function pulse(el,ms){el.classList.add("on");void el.offsetWidth;setTimeout(()=>el.classList.remove("on"),ms)}
-function elim(n){$("elim").textContent="ELIMINATED "+(n||"");pulse($("elim"),1200);snd("kill")}
+const KS={k:0,d:0,n:0,multi:0,t:0,timer:0,el:null};
+function announce(hs){const now=performance.now();
+ if(S.d!==KS.d||S.k<=KS.k){KS.n=0;KS.multi=0}   // died or new match
+ KS.k=S.k;KS.d=S.d;KS.n++;KS.multi=now-KS.t<4000?KS.multi+1:1;KS.t=now;
+ const out=[];if(KS.multi>1)out.push(["","","Double kill","Triple kill"][KS.multi]||"Multi kill");
+ const st={3:"Killing spree",5:"Rampage",10:"Unstoppable",15:"Legendary streak"}[KS.n];if(st)out.push(st);if(hs)out.push("Headshot");
+ if(!out.length)return;
+ if(!KS.el){KS.el=elt("div",{style:"position:fixed;left:0;right:0;top:20%;z-index:20;pointer-events:none;text-align:center;font:italic 800 clamp(20px,5vw,34px)/1.15 system-ui,sans-serif;color:#ffd166;text-shadow:0 2px 8px #000;white-space:pre-line"});document.body.append(KS.el)}
+ KS.el.textContent=out.join("\n");KS.el.hidden=false;clearTimeout(KS.timer);KS.timer=setTimeout(()=>KS.el.hidden=true,1800)}
+function elim(n,hs){elim0(n);announce(hs)}
+function elim0(n){$("elim").textContent="ELIMINATED "+(n||"");pulse($("elim"),1200);snd("kill")}
 function stopReload(){P.reloading=false;P.rt=0;$("rlb").style.width="0"}
 function startReload(){const w=WP[P.w],a=AM[P.w];if(P.dead||S.over||P.reloading||!S.on||S.paused||P.swT>0)return;if(a.m>=w.mag){flashMsg("MAGAZINE FULL");return}if(a.r<=0){flashMsg("OUT OF AMMO - FIND A GOLD CHEST");return}P.reloading=true;P.rt=0;snd("rel")}
 function swapW(to){if(P.dead||S.over||S.paused||P.swT>0)return;const n=to===undefined?(P.w+1)%WP.length:to;if(n===P.w)return;P.swTo=n;P.swT=.001;P.swDone=false;stopReload();P.ads=false;snd("swap")}
@@ -1011,7 +1025,7 @@ function shoot(now){const w=WP[P.w],a=AM[P.w];if(P.dead||S.over||S.paused||P.rel
   else if(wh)impact(e_,wh)}
  acc.forEach((dm,e)=>{if(S.surv&&!boss())net({t:"bh",i:bots.indexOf(e),dmg:dm});else if(e.remote)net({t:"hit",to:e.id,dmg:Math.min(dm,160)});
   else{e.hp-=dm;e.alert=3;e.react=Math.max(e.react,e.rt*.7);e.flinch=.14;e.lk=[P.x,P.z,P.y];e.hunt=6;
-   if(e.hp<=0&&!e.dead){e.dead=4;e.deathT=0;S.k++;if(S.mode==="solo")reward("kill");if(S.surv){e.dead=1e9;net({t:"bk",by:me})}feed("You eliminated "+e.name+(hs?" (headshot)":""));elim(e.name);hud();if(!S.surv&&S.k>=15)finish(true)}
+   if(e.hp<=0&&!e.dead){e.dead=4;e.deathT=0;S.k++;if(S.mode==="solo")reward("kill");if(S.surv){e.dead=1e9;net({t:"bk",by:me})}feed("You eliminated "+e.name+(hs?" (headshot)":""));elim(e.name,hs);hud();if(!S.surv&&S.k>=15)finish(true)}
    else if(e.hp>0){e.evade=1.3;e.coverN=coverNode(e);e.coverT=1.2;e.st_=-e.st_}}});
  const hm=$("hitm");hm.classList.toggle("hs",hs);if(hit){pulse(hm,90);snd(hs?"hs":"hit")}
  if(a.m===0)flashMsg(a.r>0?"MAGAZINE EMPTY - PRESS RELOAD":"OUT OF AMMO - FIND A GOLD CHEST");return true}
@@ -1039,6 +1053,17 @@ function charmShop(el,adm,fail){
     if(!own){SV.coins-=c.p;SV.charms.push(c.id);$("c1").textContent=SV.coins}SV.ch=c.id;persist();setGun(P.w);shop()}}
   d.appendChild(b);el.appendChild(d)})}
 const RARITY=[[200,"Common","#9aa3ad"],[400,"Rare","#4ab3ff"],[700,"Epic","#b76bff"],[900,"Mythic","#ff5a6e"],[Infinity,"Legendary","#ffb020"]];
+let PV=null;
+function inspect(s){ // drag-to-rotate 3D preview of the current gun wearing a skin
+ if(!PV){const box=elt("div",{style:"position:fixed;inset:0;z-index:99;background:rgba(8,12,18,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px"}),name=elt("b",{style:"color:#fff"}),r=new THREE.WebGLRenderer({antialias:true,alpha:true}),close=elt("button",{className:"btn",textContent:"Close"}),sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,2,.01,20),piv=new THREE.Group(),d=new THREE.DirectionalLight(0xffffff,1.2);
+  r.outputEncoding=THREE.sRGBEncoding;d.position.set(2,3,4);sc.add(new THREE.HemisphereLight(0xffffff,0x334455,.9),d,piv);box.append(name,r.domElement,close);r.domElement.style.touchAction="none";
+  r.domElement.onpointermove=e=>{if(e.buttons){piv.rotation.y+=e.movementX*.012;piv.rotation.x+=e.movementY*.008}};r.domElement.onpointerdown=e=>r.domElement.setPointerCapture(e.pointerId);
+  close.onclick=()=>{box.remove();PV.on=false};PV={box,name,r,sc,cam,piv}}
+ const g=mkGun(P.w),n=GFX.length,skm=(g.userData.skm||[]).map(o=>o.m);
+ if(s.id)g.traverse(o=>{if(o.material&&!Array.isArray(o.material)&&(o.material===accMat||skm.includes(o.material))){const m=o.material.clone();paint(m,s,skm.includes(o.material)?1:0);o.material=m}});
+ GFX.length=n;const b=new THREE.Box3().setFromObject(g),c=b.getCenter(new THREE.Vector3()),len=b.getSize(new THREE.Vector3()).length();g.position.sub(c);PV.piv.clear();PV.piv.add(g);PV.piv.rotation.set(.1,1.3,0);
+ const W=Math.min(innerWidth*.9,640),H=Math.min(innerHeight*.65,360);PV.r.setSize(W,H);PV.cam.aspect=W/H;PV.cam.position.z=len*(W<H?2.4:1.6);PV.cam.updateProjectionMatrix();PV.name.textContent=s.n+" (drag to rotate)";document.body.appendChild(PV.box);PV.on=true;
+ (function draw(t){if(!PV.on)return;gunFx(t/1000||0);PV.r.render(PV.sc,PV.cam);requestAnimationFrame(draw)})(0)}
 function shop(){$("c2").textContent=SV.coins;$("sh-st").textContent=ACC?"":"Guest mode: items are only saved on this device. Log in to keep them on your account.";
  const el=$("items");el.innerHTML="";const adm=ACC&&ACC.admin,fail=e=>{$("sh-st").textContent=e.message};
  $("tab-sk").className="btn"+(shopTab==="sk"?" pri":"");$("tab-ch").className="btn"+(shopTab==="ch"?" pri":"");
@@ -1050,7 +1075,7 @@ function shop(){$("c2").textContent=SV.coins;$("sh-st").textContent=ACC?"":"Gues
   if(SV.eq===i){b.textContent="Equipped";b.disabled=true}
   else if(own){b.textContent="Equip";b.onclick=()=>{if(ACC)api("/api/equip",{id:i}).then(r=>{applyUser(r.user);shop()}).catch(fail);else{SV.eq=i;persist();applySkin();shop()}}}
   else{b.textContent=adm?"Free (admin)":s.p+" coins";b.disabled=!adm&&SV.coins<s.p;b.onclick=()=>{if(ACC)api("/api/buy",{id:i}).then(r=>{applyUser(r.user);shop()}).catch(fail);else{SV.coins-=s.p;SV.own.push(i);SV.eq=i;persist();applySkin();shop();$("c1").textContent=SV.coins}}}
-  d.appendChild(b);el.appendChild(d)})}
+  const iv=elt("button",{className:"btn",textContent:"Inspect"});iv.onclick=()=>inspect(s);d.append(b,iv);el.appendChild(d)})}
 $("tab-sk").onclick=()=>{shopTab="sk";shop()};$("tab-ch").onclick=()=>{shopTab="ch";shop()};
 $("b-shop").onclick=()=>{shop();scr("m-shop")};$("b-sback").onclick=()=>scr("m-main");
 $("nm").value=SV.name;$("nm").oninput=e=>{SV.name=e.target.value;persist()};$("c1").textContent=SV.coins;applySkin();
@@ -1074,7 +1099,7 @@ const api=async(p,body)=>{const h={"Content-Type":"application/json"};if(ACC)h.A
 function refreshAcctUI(){$("who").textContent=ACC?"Signed in as "+ACC.name+(ACC.admin?" (admin)":""):"Guest: progress is only saved on this device";
  $("b-acct").textContent=ACC?"Log out":"Log in / Create account";$("b-admin").style.display=ACC&&ACC.admin?"":"none"}
 const title=l=>["Recruit","Private","Corporal","Sergeant","Lieutenant","Captain","Major","Colonel","General","Commander","Legend"][Math.min(10,Math.floor(l/10))];
-function applyUser(u){if(!ACC)return;ACC.name=u.name;ACC.admin=!!u.admin;SV.coins=u.coins;SV.own=u.own.slice();SV.eq=u.eq;
+function applyUser(u){if(!ACC)return;ACC.prog=u;ACC.name=u.name;ACC.admin=!!u.admin;SV.coins=u.coins;SV.own=u.own.slice();SV.eq=u.eq;
  const oc=SV.ch;SV.charms=u.charms||[0];SV.ch=u.charm||0;if(oc!==SV.ch)setGun(P.w);
  $("c1").textContent=SV.coins;$("c2").textContent=SV.coins;applySkin();refreshAcctUI();
  const k=u.wk||[0,0,0,0],now=u.day===new Date().toISOString().slice(0,10);$("who").textContent+=" | Level "+u.lvl+" "+title(u.lvl)+" ("+u.xp+" XP) | Wins "+u.wins+" | Online K/D "+(u.okills/Math.max(1,u.deaths)).toFixed(2)+" | Daily: "+Math.min(10,now?u.dk:0)+"/10 kills, "+Math.min(1,now?u.dw:0)+"/1 win (+100 each) | Kills: "+WP.map((w,i)=>w.n+" "+k[i]).join(", ")}
@@ -1096,6 +1121,31 @@ $("a-pass").onkeydown=e=>{if(e.key==="Enter")authGo("login")};
 
 // rewards: guests earn locally, accounts earn on the server (solo results are checked there, online results are credited by the room server)
 let soloQ=Promise.resolve();
+function progressScreen(){
+ const box=elt("div",{style:"position:fixed;inset:0;z-index:99;overflow:auto;background:#0d131b;color:#e8eef5;padding:16px max(16px,env(safe-area-inset-left))"}),col=elt("div",{style:"max-width:520px;margin:auto"}),u=ACC&&ACC.prog;
+ const close=elt("button",{className:"btn",textContent:"Close",onclick:()=>box.remove()});box.append(col);col.append(close);document.body.append(box);
+ if(!u){col.append(elt("p",{textContent:"Log in to earn XP, complete challenges and track statistics."}));return}
+ const h=t=>col.append(elt("h3",{textContent:t})),line=t=>col.append(elt("div",{textContent:t})),bar=(t,v,m)=>{line(t+": "+Math.floor(Math.min(v,m))+" / "+m);col.append(elt("progress",{value:v,max:m,style:"width:100%"}))};
+ const L=u.lvl,base=50*(L-1)**2,today=u.day===new Date().toISOString().slice(0,10);
+ h("Level "+L+" "+title(L));if(L<100)bar("XP to level "+(L+1),u.xp-base,50*L**2-base);else line("Maximum level reached");
+ h("Daily challenges");bar("10 eliminations (100 coins, 250 XP)",today?u.dk:0,10);bar("Win 1 match (100 coins, 250 XP)",today?u.dw:0,1);
+ h("Weekly challenges");bar("100 eliminations (500 coins, 1500 XP)",u.week?u.wkk:0,100);bar("Win 10 matches (500 coins, 1500 XP)",u.week?u.wkw:0,10);
+ h("Level rewards");[[10,"Neon mint"],[30,"Gilded Oath"],[75,"Dragonscale"]].forEach(([l,n])=>line("Level "+l+": "+n+" skin"+(L>=l?" (unlocked)":"")));
+ h("Statistics");const k=u.wk,total=k.reduce((a,b)=>a+b,0);
+ line("Rewarded eliminations: "+total);line("Online eliminations: "+u.okills);line("Online deaths: "+u.deaths);line("Online K/D: "+(u.okills/Math.max(1,u.deaths)).toFixed(2));line("Wins: "+u.wins);line("Favorite weapon: "+(total?["AR-9","VK-7 SMG","M12 Shotgun","DMR-X Sniper"][k.indexOf(Math.max(...k))]:"none yet"))}
+{const b=elt("button",{className:$("b-shop").className,textContent:"Progress",onclick:progressScreen});$("b-shop").after(b)}
+function friendsScreen(){
+ const box=elt("div",{style:"position:fixed;inset:0;z-index:99;overflow:auto;background:#0d131b;color:#e8eef5;padding:16px max(16px,env(safe-area-inset-left))"}),col=elt("div",{style:"max-width:520px;margin:auto"}),input=elt("input",{placeholder:"Username",maxLength:12}),msg=elt("p"),list=elt("div"),
+ btn=(t,f)=>elt("button",{className:"btn",textContent:t,onclick:f});
+ let timer=0;const call=(action,name)=>api("/api/friends",{action,name}).then(d=>{msg.textContent=action==="add"?"Request sent or accepted.":"";list.textContent="";
+  if(d.requests.length)list.append(elt("h3",{textContent:"Requests"}));d.requests.forEach(p=>list.append(elt("div",0,p.name+" ",btn("Accept",()=>call("accept",p.name)),btn("Decline",()=>call("decline",p.name)))));
+  list.append(elt("h3",{textContent:"Friends"}));if(!d.friends.length)list.append(elt("p",{textContent:"Add a friend by their username."}));
+  d.friends.sort((a,b)=>b.online-a.online).forEach(p=>list.append(elt("div",0,p.name+(p.online?" (online) ":" (offline) "),btn("Remove",e=>{const b=e.target;if(b.textContent==="Remove")b.textContent="Tap again to remove";else call("remove",p.name)}))))}).catch(e=>msg.textContent=e.message);
+ box.append(col);col.append(btn("Close",()=>{clearInterval(timer);box.remove()}));document.body.append(box);
+ if(!ACC){col.append(elt("p",{textContent:"Log in to add friends."}));return}
+ col.append(input,btn("Send request",()=>call("add",input.value.trim())),msg,list);input.onkeydown=e=>e.stopPropagation();call("list");timer=setInterval(()=>call("list"),15000)}
+{const b=elt("button",{className:$("b-shop").className,textContent:"Friends",onclick:friendsScreen});$("b-shop").after(b)}
+setInterval(()=>{if(ACC&&!document.hidden)api("/api/friends",{action:"list"}).catch(()=>{})},60000);
 function soloEv(ev){if(!ACC)return;const w=P.w,surv=!!S.surv;soloQ=soloQ.then(()=>api("/api/solo",{ev,w,surv})).then(r=>applyUser(r.user)).catch(()=>{})}
 const reward=ev=>{if(!ACC){earn(ev==="win"?50:10);return}if(S.mode==="solo")soloEv(ev)};
 
@@ -1144,7 +1194,7 @@ function adSkinRow(s){
  const n=elt("input",{value:s?s.n:"",maxLength:16,style:"width:130px"}),p=elt("input",{type:"number",min:0,value:s?s.p:100,style:"width:90px"}),
   c=elt("input",{value:s?hx(s.c):"#888888",style:"width:125px"}),e=elt("input",{value:s&&s.e!=null?hx(s.e):"",placeholder:"none",style:"width:125px"}),
   m=elt("input",{type:"number",min:0,max:1,step:".1",value:s?s.m:.5,style:"width:70px"}),
-  pt=elt("select",{style:"width:110px"},...["","camo","carbon","damascus","hex","tiger","circuit","molten","frost"].map(v=>elt("option",{value:v,textContent:v||"plain",selected:!!s&&(s.pt||"")===v})));
+  pt=elt("select",{style:"width:110px"},...["","camo","carbon","damascus","hex","tiger","circuit","molten","frost","aurora","dragon","void","gilded"].map(v=>elt("option",{value:v,textContent:v||"plain",selected:!!s&&(s.pt||"")===v})));
  const go=async()=>{try{const skin={n:n.value,p:+p.value,c:parseHx(c.value),m:+m.value};if(e.value.trim())skin.e=parseHx(e.value);if(pt.value)skin.pt=pt.value;
    await api("/api/admin/shop",s?{action:"edit",id:s.id,skin}:{action:"add",skin});await adShop();adSt(s?"Saved.":"Skin added.")}catch(x){adSt(x.message)}};
  return elt("div",{className:"it",style:"margin:6px 0"},elt("div",{className:"row",style:"justify-content:flex-start"},
