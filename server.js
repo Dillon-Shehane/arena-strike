@@ -16,6 +16,16 @@ const DATA_DIR=process.env.DATA_DIR||path.join(__dirname,"data"),DB_FILE=path.jo
 const ADMIN_USER=(process.env.ADMIN_USER||"").trim(),ADMIN_PASS=process.env.ADMIN_PASS||"";
 const KILL_COINS=10,WIN_COINS=50;      // coin rewards
 const KILL_GAP_MS=1500;                // minimum time between rewarded kills (anti-cheat)
+const DAY_CAP=600,RATE=[.1,.065,.85,1.05],MAXD=[58,34,160,153],LIMIT=480000;
+const EARN=[{id:9001,n:"Veteran 100 kills",c:0x6b1f8a,e:0x3a0f55,p:0,m:.8,pt:"hex",earn:1},{id:9002,n:"Champion 10 wins",c:0xe8e0c8,p:0,m:1,pt:"damascus",earn:1}];
+// progress for one kill or win: capped match coins, daily challenges, earned skins
+function progress(u,ev,w){const d=new Date().toISOString().slice(0,10);if(u.day!==d)Object.assign(u,{day:d,today:0,dk:0,dw:0});
+  const n=Math.max(0,Math.min(ev==="win"?WIN_COINS:KILL_COINS,DAY_CAP-u.today));u.today+=n;u.coins+=n;
+  if(ev==="win"){u.wins=(u.wins||0)+1;if(++u.dw===1)u.coins+=100}
+  else{u.wk=u.wk||[0,0,0,0];u.wk[w]++;if(++u.dk===10)u.coins+=100}
+  const total=(u.wk||[]).reduce((a,b)=>a+b,0);
+  for(const [id,ok] of [[9001,total>=100],[9002,u.wins>=10]])if(ok&&!u.own.includes(id))u.own.push(id);
+  u.coins=Math.min(MAX_COINS,u.coins);save()}
 const SESSION_DAYS=30,MAX_COINS=1e9;
 const CHARM_PRICES={0:0,1:100,2:150,3:200,4:300,5:500};   // keep in step with CHARMS in index.html
 const DEFAULT_SHOP=[{id:0,n:"Stock",c:0x2a313a,p:0,m:.6},{id:1,n:"Crimson",c:0xb3202a,p:150,m:.7},{id:2,n:"Arctic",c:0xcfe8f5,p:200,m:.4},{id:3,n:"Gold",c:0xd4a72c,p:400,m:1},{id:4,n:"Neon mint",c:0x18e6a0,e:0x0a8f64,p:300,m:.5},{id:5,n:"Violet flame",c:0x7a3cff,e:0x3b12a8,p:500,m:.5}];
@@ -51,6 +61,7 @@ async function load(){
       catch(e){const b=DB_FILE+".corrupt-"+Date.now();try{fs.copyFileSync(DB_FILE,b)}catch(_){}console.error("db.json could not be read. A backup was saved to "+b)}
     }
   }
+  for(const x of EARN)if(!db.shop.some(s=>s.id===x.id))db.shop.push(x);
   const n=Date.now();for(const k of Object.keys(db.sessions))if(db.sessions[k].exp<n)delete db.sessions[k];
   if((db.seed|0)<2){   // one-time: add the new patterned skins (a skin you already have with the same name is left alone, and deleting one later keeps it deleted)
     const have=new Set(db.shop.map(x=>x.n));for(const x of SEED_SKINS)if(!have.has(x.n))db.shop.push(Object.assign({id:db.nextSkin++},x));
@@ -81,7 +92,7 @@ const save=()=>{dirty=true;if(!saveT)saveT=setTimeout(flush,250)};
 const sha=s=>crypto.createHash("sha256").update(String(s)).digest("hex");
 const scrypt=(pw,salt)=>new Promise((res,rej)=>crypto.scrypt(pw,salt,64,(e,k)=>e?rej(e):res(k.toString("hex"))));
 const NAME_RE=/^[A-Za-z0-9_]{3,12}$/,keyOf=n=>String(n).toLowerCase();
-const pub=u=>({name:u.name,coins:u.coins,own:u.own,eq:u.eq,charms:u.charms||[0],charm:u.charm||0,admin:!!u.admin});
+const pub=u=>({name:u.name,coins:u.coins,own:u.own,eq:u.eq,charms:u.charms||[0],charm:u.charm||0,admin:!!u.admin,wk:u.wk||[0,0,0,0],dk:u.dk||0,dw:u.dw||0,day:u.day});
 const int=(v,lo,hi)=>{v=Math.floor(Number(v));return Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):null};
 async function hashNew(pw){const salt=crypto.randomBytes(16).toString("hex");return{salt,hash:await scrypt(pw,salt)}}
 async function pwOk(u,pw){const a=Buffer.from(await scrypt(String(pw),u.salt),"hex"),b=Buffer.from(u.hash,"hex");return a.length===b.length&&crypto.timingSafeEqual(a,b)}
@@ -151,6 +162,7 @@ async function api(q,r,u){
       case"POST /api/buy":{
         const sk=db.shop.find(s=>s.id===b.id);
         if(!sk)return J(r,404,{err:"That skin does not exist."});
+        if(sk.earn&&!me.admin)return J(r,400,{err:"This skin can only be earned by playing."});
         if(me.own.includes(sk.id))return J(r,400,{err:"You already own that skin."});
         if(!me.admin){if(me.coins<sk.p)return J(r,400,{err:"Not enough coins."});me.coins-=sk.p}
         me.own.push(sk.id);me.eq=sk.id;save();return J(r,200,{user:pub(me)});
@@ -167,9 +179,9 @@ async function api(q,r,u){
       }
       case"POST /api/solo":{   // rewards for solo matches vs bots (validated: 15 kills needed to win, kills rate-limited)
         const s=solo[mk]||(solo[mk]={n:0,t:0,on:false}),now=Date.now();
-        if(b.ev==="start"){s.n=0;s.t=0;s.on=true}
-        else if(b.ev==="kill"&&s.on&&s.n<WIN&&now-s.t>=KILL_GAP_MS){s.n++;s.t=now;me.coins=Math.min(MAX_COINS,me.coins+KILL_COINS);save()}
-        else if(b.ev==="win"&&s.on&&s.n>=WIN){s.on=false;me.coins=Math.min(MAX_COINS,me.coins+WIN_COINS);save()}
+        if(b.ev==="start"){s.n=0;s.t=0;s.on=true;s.at=now;s.surv=!!b.surv}
+        else if(b.ev==="kill"&&s.on&&(s.surv||s.n<WIN)&&now-s.t>=KILL_GAP_MS){s.n++;s.t=now;progress(me,"kill",int(b.w,0,3)||0)}
+        else if(b.ev==="win"&&s.on&&!s.surv&&s.n>=WIN&&now-s.at>=40000){s.on=false;progress(me,"win")}
         return J(r,200,{user:pub(me)});
       }
     }
@@ -250,14 +262,22 @@ const wss=new WebSocketServer({server:srv});
 const rooms={};let nid=1;
 const send=(w,o)=>{if(w.readyState===1)w.send(JSON.stringify(o))};
 const bc=(rm,o,except)=>rm.p.forEach(p=>{if(p.id!==except)send(p.ws,o)});
-const list=rm=>rm.p.map(p=>({id:p.id,name:p.name,sk:p.sk,k:p.k,d:p.d}));
-const roster=rm=>({t:"lobby",code:rm.code,host:rm.host,started:rm.started,players:list(rm)});
+const list=rm=>rm.p.map(p=>({id:p.id,name:p.name,sk:p.sk,k:p.k,d:p.d,team:p.team}));
+const roster=rm=>({t:"lobby",code:rm.code,host:rm.host,started:rm.started,tdm:rm.tdm,players:list(rm)});
 const WIN=15;
-function award(p,n,rate){ // credit an account-holder's coins after an online kill or win
+function award(p,ev){ // credit an account-holder's coins after an online kill or win
   if(!p.acct)return;const u=db.users[p.acct];if(!u)return;
-  if(rate){const t=Date.now();if(t-p.lastAward<KILL_GAP_MS)return;p.lastAward=t}
-  u.coins=Math.min(MAX_COINS,u.coins+n);save();send(p.ws,{t:"bal",u:pub(u)});
+  if(ev==="kill"){const t=Date.now();if(t-p.lastAward<KILL_GAP_MS)return;p.lastAward=t}
+  progress(u,ev,p.w);send(p.ws,{t:"bal",u:pub(u)});
 }
+const fresh=p=>Object.assign(p,{taken:0,from:new Set()});
+function endMatch(rm,w){   // w = winning player, or winning team number in team mode; null = draw
+  clearTimeout(rm.timer);rm.started=false;
+  for(const p of rm.p){const won=w!=null&&(rm.tdm?p.team===w:p===w);if(won)award(p,"win");
+    send(p.ws,{t:"end",w:won?p.id:0,title:w==null?"Draw":rm.tdm?(won?"Your team wins":"Your team lost"):null,players:list(rm)})}
+  bc(rm,roster(rm))}
+const score=(rm,t)=>rm.p.filter(p=>p.team===t).reduce((a,p)=>a+p.k,rm.ts[t]);
+const startMsg=rm=>({t:"start",players:list(rm),map:rm.map,tdm:rm.tdm,surv:rm.surv,left:(rm.end-Date.now())/1000});
 wss.on("connection",ws=>{
   let me=null,rm=null;
   ws.on("message",raw=>{
@@ -273,41 +293,47 @@ wss.on("connection",ws=>{
       }else{
         r=rooms[String(m.code||"").toUpperCase().trim()];
         if(!r)return send(ws,{t:"err",m:"Room not found. Check the code."});
-        if(r.started)return send(ws,{t:"err",m:"That match already started."});
         if(r.p.length>=8)return send(ws,{t:"err",m:"Room is full."});
       }
       rm=r;
       let nm=String(m.name||"Player").slice(0,12);if(!au&&db.users[keyOf(nm)])nm=nm.slice(0,11)+"*";
-      me={ws,id:nid++,name:au?au.name:nm,sk:au?au.eq:(m.sk|0),k:0,d:0,acct:au?keyOf(au.name):null,lastAward:0};
+      me={ws,id:nid++,name:au?au.name:nm,sk:au?au.eq:(m.sk|0),k:0,d:0,acct:au?keyOf(au.name):null,lastAward:0,w:0,budget:1.5,at:Date.now(),safe:0,hits:new Set()};fresh(me);
       if(me.acct)live[me.acct]=me;
       rm.p.push(me);if(!rm.host)rm.host=me.id;
-      send(ws,{t:"joined",id:me.id,code:rm.code});bc(rm,roster(rm));return;
+      if(rm.started){const n=t=>rm.p.filter(p=>p!==me&&p.team===t).length;me.team=rm.surv||n(0)<=n(1)?0:1;const old=me.acct&&rm.past[me.acct];if(old){Object.assign(me,old);delete rm.past[me.acct];if(rm.tdm)rm.ts[me.team]-=me.k}}
+      send(ws,{t:"joined",id:me.id,code:rm.code});bc(rm,roster(rm));if(rm.started)send(ws,startMsg(rm));return;
     }
     if(!rm)return;
     if(m.t==="start"&&me.id===rm.host&&!rm.started&&rm.p.length>1){
-      rm.started=true;rm.p.forEach(p=>{p.k=0;p.d=0});bc(rm,{t:"start",players:list(rm),map:Math.max(0,Math.min(2,m.map|0))});
+      rm.started=true;rm.surv=!!m.surv;rm.tdm=!rm.surv&&!!m.tdm;rm.map=Math.max(0,Math.min(2,m.map|0));rm.ts=[0,0];rm.past={};rm.end=Date.now()+LIMIT;
+      rm.p.forEach((p,i)=>{p.k=0;p.d=0;p.team=rm.surv?0:i%2;p.safe=0;fresh(p)});clearTimeout(rm.timer);bc(rm,startMsg(rm));
     }else if(m.t==="s"){bc(rm,{t:"s",id:me.id,x:m.x,z:m.z,yaw:m.yaw,y:m.y,d:m.d},me.id)}
-    else if(m.t==="f"){bc(rm,{t:"f",o:m.o,e:m.e},me.id)}
-    else if(m.t==="hit"&&rm.started){
+    else if(m.t==="f"){const w=[0,1,2,3].includes(m.w)?m.w:0,now=Date.now();
+      me.budget=Math.min(1.5,me.budget+(now-me.at)/1000);me.at=now;if(me.budget<RATE[w]*.8)return;   // firing faster than the gun allows
+      me.budget-=RATE[w]*.8;me.w=w;me.shot=now;me.safe=0;me.hits.clear();bc(rm,{t:"f",o:m.o,e:m.e,w},me.id)}
+    else if(rm.started&&rm.surv&&me.id===rm.host&&m.t==="w"){bc(rm,{t:"w",b:m.b,v:m.v},me.id)}
+    else if(rm.started&&rm.surv&&me.id===rm.host&&m.t==="bs"){bc(rm,{t:"bs",i:m.i|0,to:m.to,dmg:Math.max(0,Math.min(+m.dmg||0,20)),o:m.o,e:m.e},me.id)}
+    else if(rm.started&&rm.surv&&m.t==="bh"){const h=rm.p.find(p=>p.id===rm.host);if(h&&h!==me&&Date.now()-me.shot<500)send(h.ws,{t:"bh",from:me.id,i:m.i|0,dmg:Math.max(0,Math.min(+m.dmg||0,MAXD[me.w]))})}
+    else if(rm.started&&rm.surv&&me.id===rm.host&&m.t==="bk"){const p=rm.p.find(q=>q.id===m.by);if(p){p.k++;award(p,"kill");bc(rm,{t:"k",by:p.id,v:0,players:list(rm)})}}
+    else if(rm.started&&rm.surv&&me.id===rm.host&&m.t==="over"){rm.started=false;bc(rm,{t:"end",w:0,title:"Overrun at wave "+(m.n|0),players:list(rm)});bc(rm,roster(rm))}
+    else if(m.t==="hit"&&rm.started&&!rm.surv){
       const tg=rm.p.find(p=>p.id===m.to);
-      if(tg)send(tg.ws,{t:"hit",from:me.id,dmg:Math.max(0,Math.min(+m.dmg||0,160))});
+      const now=Date.now();if(!tg||tg===me||now-me.shot>500||me.hits.has(tg.id)||now<tg.safe||(rm.tdm&&tg.team===me.team))return;
+      const dmg=Math.max(0,Math.min(+m.dmg||0,MAXD[me.w]));me.hits.add(tg.id);tg.taken+=dmg;tg.from.add(me.id);send(tg.ws,{t:"hit",from:me.id,dmg});
     }else if(m.t==="kill"&&rm.started){
-      const kl=rm.p.find(p=>p.id===m.by);me.d++;if(kl&&kl!==me){kl.k++;award(kl,KILL_COINS,true)}
+      if(Date.now()<me.safe)return;
+      const kl=me.taken>=99&&me.from.has(m.by)?rm.p.find(p=>p.id===m.by):null;me.d++;me.safe=Date.now()+4500;fresh(me);if(kl){kl.k++;award(kl,"kill")}
       bc(rm,{t:"k",by:m.by,v:me.id,players:list(rm)});
-      if(kl&&kl.k>=WIN){
-        award(kl,WIN_COINS,false);
-        bc(rm,{t:"end",w:kl.id,players:list(rm)});
-        rm.started=false;rm.p.forEach(p=>{p.k=0;p.d=0});bc(rm,roster(rm));
-      }
+      if(kl&&(rm.tdm?score(rm,kl.team)>=25:kl.k>=WIN))endMatch(rm,rm.tdm?kl.team:kl);
     }
   });
   ws.on("close",()=>{
     if(!rm||!me)return;
     if(me.acct&&live[me.acct]===me)delete live[me.acct];
     rm.p=rm.p.filter(p=>p!==me);
-    if(!rm.p.length){delete rooms[rm.code];return}
+    if(rm.started){if(me.acct)rm.past[me.acct]={k:me.k,d:me.d,team:me.team};if(rm.tdm)rm.ts[me.team]+=me.k}
+    if(!rm.p.length){clearTimeout(rm.timer);delete rooms[rm.code];return}
     if(rm.host===me.id)rm.host=rm.p[0].id;
-    if(rm.started&&rm.p.length<2){rm.started=false;rm.p.forEach(p=>{p.k=0;p.d=0})}
     bc(rm,{t:"left",id:me.id});bc(rm,roster(rm));
   });
 });
