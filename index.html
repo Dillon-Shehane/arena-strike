@@ -60,6 +60,7 @@ input{font:700 20px "Arial Narrow",system-ui,sans-serif;text-align:center;paddin
 #ammo{position:absolute;left:50%;bottom:calc(4px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:baseline;column-gap:5px;font-size:11px;min-width:105px;padding:2px 8px 4px;line-height:1.15;justify-content:center;flex-wrap:wrap}
 #ammo b{font-size:20px}#ammo.low b{color:var(--hit)}
 #rl{width:100%;height:3px;background:#222;border-radius:2px;overflow:hidden}#rlb{height:100%;width:0;background:#7fd0ff}
+#note{position:absolute;left:0;right:0;top:68%;text-align:center;font-size:13px;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
 #msg2{position:absolute;left:0;right:0;top:62%;text-align:center;font-size:20px;font-weight:800;color:#ffd36b;text-shadow:0 2px 6px #000}
 #elim{position:absolute;left:0;right:0;top:20%;text-align:center;font-size:26px;font-weight:800;opacity:0;transition:opacity .5s;text-shadow:0 2px 8px #000}#elim.on{opacity:1;transition:none}
 #dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ff2a2a;box-shadow:0 0 5px 1px #f33;display:none}
@@ -85,7 +86,7 @@ html,body{height:100dvh}
   <div id="score" class="p"><span id="k">0</span> kills &nbsp; <span id="d">0</span> deaths<div id="hp"><div id="hpb"></div></div><small>HP <span id="hpn">100</span></small></div>
   <div id="tm" class="p">0:00</div>
   <div id="ammo" class="p"><span id="wn">AR-9</span><b id="am">30</b><i>/</i><span id="ar">120</span><div id="rl"><div id="rlb"></div></div></div>
-  <div id="feed"></div><div id="cross"></div><div id="hitm"></div><div id="msg"></div><div id="msg2"></div><div id="elim"></div><div id="scope"></div><div id="dot"></div>
+  <div id="feed"></div><div id="cross"></div><div id="hitm"></div><div id="msg"></div><div id="msg2"></div><div id="note"></div><div id="elim"></div><div id="scope"></div><div id="dot"></div>
 </div>
 <div id="dd" style="position:fixed;left:50%;top:50%;width:200px;height:200px;margin:-100px;border-radius:50%;border:7px solid transparent;border-top-color:#f33;box-sizing:border-box;pointer-events:none;opacity:0;transition:opacity .4s;z-index:5"></div><div id="ctl"><button id="b-fire" class="cb">FIRE</button><button id="b-rel" class="cb">RELOAD</button><button id="b-aim" class="cb">AIM</button><button id="b-jump" class="cb">JUMP</button><button id="b-crch" class="cb">CROUCH</button><button id="b-swap" class="cb">SWAP</button><button id="b-use" class="cb">USE</button></div><div id="jb"></div><div id="jk"></div>
 
@@ -259,7 +260,7 @@ function mkDoor(cx,cz,w,hz,y0,key){const g=new THREE.Group(),lw=w-.06,m=new THRE
  const col=addC(hz?cx-w/2:cx-.06,hz?cx+w/2:cx+.06,hz?cz-.06:cz-w/2,hz?cz+.06:cz+w/2,y0,y0+2.1,{mat:"wood",door:true});const D={cx,cz,w,hz,g,col,o:0,t:0,man:0,y:y0};doors.push(D);return D}
 function updDoors(dt,ents){for(const D of doors){let near=false,bot=false;for(const e of ents){if(Math.abs(e.y-D.y)<2.2&&Math.hypot(e.x-D.cx,e.z-D.cz)<2){near=true;if(e.bot)bot=true}}
  if(D.man===2&&bot)D.man=0;D.t=D.man===1?1:D.man===2?0:(near?1:0);D.o+=(D.t-D.o)*Math.min(1,dt*6);D.g.rotation.y=(D.hz?-1:1)*D.o*1.45;D.col.mv=D.col.rt=D.o<.35}}
-function useDoor(){let best=null,bd=3;for(const D of doors){const d=Math.hypot(P.x-D.cx,P.z-D.cz);if(d<bd&&Math.abs(P.y-D.y)<2.2){bd=d;best=D}}if(!best){flashMsg("NO DOOR NEARBY");return}best.man=(best.o>.5||best.man===1)?2:1;flashMsg(best.man===1?"DOOR OPEN":"DOOR CLOSED");snd("swap")}
+function useDoor(){let best=null,bd=3;for(const D of doors){const d=Math.hypot(P.x-D.cx,P.z-D.cz);if(d<bd&&Math.abs(P.y-D.y)<2.2){bd=d;best=D}}if(!best)return;best.man=(best.o>.5||best.man===1)?2:1;flashMsg(best.man===1?"DOOR OPEN":"DOOR CLOSED");snd("swap")}
 // building pieces
 function wallLine(key,x1,z1,x2,z2,y0,h,th,ops,mat,leaf){const hz=Math.abs(z2-z1)<1e-6,a0=hz?Math.min(x1,x2):Math.min(z1,z2),a1=hz?Math.max(x1,x2):Math.max(z1,z2),fx=hz?z1:x1;let cur=a0;
  const piece=(p0,p1,ya,yb)=>{if(p1-p0<.02||yb-ya<.02)return;const c=(p0+p1)/2,l=p1-p0,cx=hz?c:fx,cz=hz?fx:c,w=hz?l:th,d=hz?th:l;mbox(key,cx,(ya+yb)/2,cz,w,yb-ya,d,3);addC(cx-w/2,cx+w/2,cz-d/2,cz+d/2,ya,yb,{mat:mat||"conc",nw:true})};
@@ -303,10 +304,17 @@ function placeChests(seed){clearChests();const r=mulb(seed),N=NAV,gold=new THREE
   g.add(lid);add(g);const hw=turn%2?.33:.52,hd=turn%2?.52:.33;
   chests.push({x,z,g,lid,ready:0,load:chestLoad(),box:addC(x-hw,x+hw,z-hd,z+hd,0,.7,{mat:"metal",walk:true})})}
  navUp()}
-function updChests(dt){for(const c of chests){const full=time>=c.ready;c.lid.rotation.x+=((full?0:-1.8)-c.lid.rotation.x)*Math.min(1,dt*8);
-  if(full&&!P.dead&&P.y<1.2&&Math.hypot(P.x-c.x,P.z-c.z)<1.7&&AM.some((a,i)=>a.r<WP[i].res)){let got=0;
-   AM.forEach((a,i)=>{const n=Math.min(WP[i].res-a.r,Math.max(1,Math.round(WP[i].res*c.load)));a.r+=n;got+=n});
-   flashMsg((c.load<.3?"SMALL":c.load<.5?"MEDIUM":"LARGE")+" AMMO CHEST: +"+got+" ROUNDS");c.ready=time+CHEST_WAIT;c.load=chestLoad();snd("rel");hud()}}}
+function updChests(dt){for(const c of chests)c.lid.rotation.x+=((time>=c.ready?0:-1.8)-c.lid.rotation.x)*Math.min(1,dt*8)}
+let noteT=0;function chestNote(t){$("note").textContent=t;clearTimeout(noteT);noteT=setTimeout(()=>{$("note").textContent=""},1300)}
+// USE: a chest within reach comes first, then a door; with neither, nothing happens
+function useAction(){if(!S.on||S.paused||S.over||P.dead)return;
+ let c=null,cd=2.2;for(const q of chests){const d=Math.hypot(P.x-q.x,P.z-q.z);if(d<cd&&P.y<1.2){cd=d;c=q}}
+ if(c&&!doors.some(D=>Math.abs(P.y-D.y)<2.2&&Math.hypot(P.x-D.cx,P.z-D.cz)<cd))openChest(c);else useDoor()}
+function openChest(c){if(time<c.ready)return;let got=0;
+ // top up spare ammo first, then the magazine; neither goes past its limit
+ AM.forEach((a,i)=>{const w=WP[i];let n=Math.max(1,Math.round(w.res*c.load));const s=Math.max(0,Math.min(n,w.res-a.r));a.r+=s;n-=s;const m=Math.max(0,Math.min(n,w.mag-a.m));a.m+=m;got+=s+m});
+ if(!got){chestNote("Ammo already full");return}
+ chestNote((c.load<.3?"Small":c.load<.5?"Medium":"Large")+" ammo chest: +"+got+" rounds");c.ready=time+CHEST_WAIT;c.load=chestLoad();snd("rel");hud()}
 function bld(c){const id=bldgs.length,T=c.t,w=c.w,d=c.d,bx=c.x,bz=c.z,hw=w/2,hd=d/2,x0=bx-hw,x1=bx+hw,z0=bz-hd,z1=bz+hd;
  const n=(T==="office2"||T==="command2"||T==="abandoned")?2:1,H=T==="warehouse"?5.2:FH,top=n*H,wk=c.wall||"brick",ek="e"+id,ik="i"+id,fk=c.floor||"tile",ab=T==="abandoned";
  const B={id,t:T,x:bx,z:bz,x0,x1,z0,z1,top,w,d,n,floor:fk,nodes:[],mezz:null};bldgs.push(B);PADS.push([x0-1.5,z0-1.5,w+3,d+3]);
@@ -1166,7 +1174,7 @@ let fireAds=false,adsWait=false,letGo=false;
 btn("b-fire",()=>{if(P.w!==3&&!P.ads){P.ads=fireAds=adsWait=true;letGo=false}firing=true;fireEdge=true},()=>{firing=false;if(fireAds){if(adsWait)letGo=true;else P.ads=fireAds=false}});
 // dragging on FIRE also turns the view
 $("b-fire").addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse"&&!S.paused){lk.id=e.pointerId;lk.x=e.clientX;lk.y=e.clientY}});
-btn("b-rel",startReload);btn("b-aim",()=>{P.ads=!P.ads});btn("b-jump",jump);btn("b-crch",()=>{P.crouch=!P.crouch});btn("b-swap",()=>swapW());btn("b-use",useDoor);
+btn("b-rel",startReload);btn("b-aim",()=>{P.ads=!P.ads});btn("b-jump",jump);btn("b-crch",()=>{P.crouch=!P.crouch});btn("b-swap",()=>swapW());btn("b-use",useAction);
 // ---- pause system (one central flag: S.paused)
 function pauseGame(){if(!S.on||S.over||S.paused)return;S.paused=true;firing=false;fireEdge=false;if(fireAds)P.ads=false;fireAds=adsWait=false;joy.id=lk.id=null;joy.x=joy.y=0;jb.style.display=jk.style.display="none";Object.keys(keys).forEach(k=>keys[k]=false);
  ["b-fire","b-rel","b-aim","b-jump","b-crch","b-swap","b-use"].forEach(i=>$(i).classList.remove("down"));$("ctl").style.pointerEvents="none";$("p-rst").style.display=S.mode==="solo"?"block":"none";$("pm").classList.add("on");
@@ -1183,7 +1191,7 @@ $("s-sens").oninput=e=>{SV.sens=+e.target.value;$("sens").value=SV.sens;persist(
 $("s-mus").oninput=e=>{SV.mus=e.target.value/100;if(MB)MB.gain.value=SV.mus*.5;persist()};$("s-w").onchange=e=>{SV.wx=+e.target.value;applyWeather();persist()};$("s-q").onchange=e=>{SV.q=+e.target.value;applyQuality();persist()};
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseGame()});addEventListener("pagehide",pauseGame);
 document.addEventListener("pointerlockchange",()=>{if(!document.pointerLockElement&&!touchDev&&S.on&&!S.over&&!S.paused)pauseGame()});
-addEventListener("keydown",e=>{if(!S.on)return;if(e.code==="Escape"||e.code==="KeyP"){S.paused?resumeGame():pauseGame();return}if(S.paused)return;keys[e.code]=true;if(e.code==="KeyR")startReload();if(e.code==="KeyE")useDoor();if(e.code==="Space"){e.preventDefault();jump()}if(e.code==="KeyC")P.crouch=!P.crouch;if(e.code==="KeyQ"||e.code==="Tab"){e.preventDefault();swapW()}
+addEventListener("keydown",e=>{if(!S.on)return;if(e.code==="Escape"||e.code==="KeyP"){S.paused?resumeGame():pauseGame();return}if(S.paused)return;keys[e.code]=true;if(e.code==="KeyR")startReload();if(e.code==="KeyE")useAction();if(e.code==="Space"){e.preventDefault();jump()}if(e.code==="KeyC")P.crouch=!P.crouch;if(e.code==="KeyQ"||e.code==="Tab"){e.preventDefault();swapW()}
  if(e.code.startsWith("Digit")){const n=+e.code.slice(5)-1;if(n>=0&&n<WP.length)swapW(n)}});
 addEventListener("keyup",e=>keys[e.code]=false);
 addEventListener("mousemove",e=>{if(document.pointerLockElement&&!S.paused){const k=sens()*.4;P.yaw-=e.movementX*k;P.pitch-=e.movementY*k}});
