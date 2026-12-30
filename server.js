@@ -19,7 +19,10 @@ const KILL_GAP_MS=1500;                // minimum time between rewarded kills (a
 const DAY_CAP=600,RATE=[.1,.065,.85,1.05],MAXD=[58,34,160,153],LIMIT=480000;
 const EARN=[{id:9001,n:"Veteran 100 kills",c:0x6b1f8a,e:0x3a0f55,p:0,m:.8,pt:"hex",earn:1},{id:9002,n:"Champion 10 wins",c:0xe8e0c8,p:0,m:1,pt:"damascus",earn:1}];
 // progress for one kill or win: capped match coins, daily challenges, earned skins
-function progress(u,ev,w){const d=new Date().toISOString().slice(0,10);if(u.day!==d)Object.assign(u,{day:d,today:0,dk:0,dw:0});
+const XP_DAY=5000,xpOf=u=>u.xp!=null?u.xp:(u.wk||[]).reduce((a,b)=>a+b,0)*100+(u.wins||0)*500;
+const levelOf=u=>Math.min(100,1+Math.floor(Math.sqrt(xpOf(u)/50)));
+function progress(u,ev,w){const d=new Date().toISOString().slice(0,10);if(u.day!==d)Object.assign(u,{day:d,today:0,dk:0,dw:0,xpd:0});
+  const gain=Math.max(0,Math.min(ev==="win"?500:100,XP_DAY-(u.xpd||0)));u.xp=xpOf(u)+gain;u.xpd=(u.xpd||0)+gain;
   const n=Math.max(0,Math.min(ev==="win"?WIN_COINS:KILL_COINS,DAY_CAP-u.today));u.today+=n;u.coins+=n;
   if(ev==="win"){u.wins=(u.wins||0)+1;if(++u.dw===1)u.coins+=100}
   else{u.wk=u.wk||[0,0,0,0];u.wk[w]++;if(++u.dk===10)u.coins+=100}
@@ -92,7 +95,7 @@ const save=()=>{dirty=true;if(!saveT)saveT=setTimeout(flush,250)};
 const sha=s=>crypto.createHash("sha256").update(String(s)).digest("hex");
 const scrypt=(pw,salt)=>new Promise((res,rej)=>crypto.scrypt(pw,salt,64,(e,k)=>e?rej(e):res(k.toString("hex"))));
 const NAME_RE=/^[A-Za-z0-9_]{3,12}$/,keyOf=n=>String(n).toLowerCase();
-const pub=u=>({name:u.name,coins:u.coins,own:u.own,eq:u.eq,charms:u.charms||[0],charm:u.charm||0,admin:!!u.admin,wk:u.wk||[0,0,0,0],dk:u.dk||0,dw:u.dw||0,day:u.day});
+const pub=u=>({xp:xpOf(u),lvl:levelOf(u),wins:u.wins||0,okills:u.okills||0,deaths:u.deaths||0,name:u.name,coins:u.coins,own:u.own,eq:u.eq,charms:u.charms||[0],charm:u.charm||0,admin:!!u.admin,wk:u.wk||[0,0,0,0],dk:u.dk||0,dw:u.dw||0,day:u.day});
 const int=(v,lo,hi)=>{v=Math.floor(Number(v));return Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):null};
 async function hashNew(pw){const salt=crypto.randomBytes(16).toString("hex");return{salt,hash:await scrypt(pw,salt)}}
 async function pwOk(u,pw){const a=Buffer.from(await scrypt(String(pw),u.salt),"hex"),b=Buffer.from(u.hash,"hex");return a.length===b.length&&crypto.timingSafeEqual(a,b)}
@@ -133,6 +136,8 @@ async function api(q,r,u){
     const route=q.method+" "+u,xf=String(q.headers["x-forwarded-for"]||"").split(",").pop().trim(),ip=xf||q.socket.remoteAddress||"?";
     if(route==="GET /api/shop")return J(r,200,{shop:db.shop});
     const b=q.method==="POST"?await readBody(q):{};
+
+    if(route==="GET /api/leaderboard")return J(r,200,{online:Object.keys(live).length,top:Object.entries(db.users).filter(([k,x])=>!x.banned&&!x.admin).sort((a,c)=>xpOf(c[1])-xpOf(a[1])).slice(0,10).map(([k,x])=>({name:x.name,lvl:levelOf(x),xp:xpOf(x),wins:x.wins||0,online:!!live[k]}))});
 
     // ---- no login needed
     if(route==="POST /api/register"||route==="POST /api/login"){
@@ -262,7 +267,29 @@ const wss=new WebSocketServer({server:srv});
 const rooms={};let nid=1;
 const send=(w,o)=>{if(w.readyState===1)w.send(JSON.stringify(o))};
 const bc=(rm,o,except)=>rm.p.forEach(p=>{if(p.id!==except)send(p.ws,o)});
-const list=rm=>rm.p.map(p=>({id:p.id,name:p.name,sk:p.sk,k:p.k,d:p.d,team:p.team}));
+const list=rm=>rm.p.map(p=>({id:p.id,name:p.name,sk:p.sk,k:p.k,d:p.d,team:p.team,pick:p.pick}));
+const FFA_WIN=30,TDM_WIN=50;
+// Search and Destroy. Per map: attacker spawn, defender spawn, site A, site B
+const SND_SITES=[[[-19,19],[18,-17],[18,18],[-12,-20]],[[-31,-3],[31,-3],[0,-31],[10,8]],[[-54,28],[54,-24],[30,56],[0,-58]],[[-38,0],[38,0],[0,-38],[0,38]],[[-44,-4],[44,-4],[-4,-44],[-6,44]]];
+const near=(p,x,z)=>Math.hypot(p.x-x,p.z-z)<3.5;
+const stopUse=p=>{clearTimeout(p.use);p.use=null};
+function startRound(rm){const s=rm.snd;if(!rm.started||!s)return;s.n++;s.atk=s.n<=3?0:1;s.live=true;s.bomb=null;
+  for(const p of rm.p){stopUse(p);fresh(p);p.alive=true;p.safe=Date.now()+1500}
+  clearTimeout(rm.timer);rm.timer=setTimeout(()=>endRound(rm,1-s.atk),105000);
+  bc(rm,{t:"round",n:s.n,atk:s.atk,wins:s.wins,pos:SND_SITES[rm.map],players:list(rm)})}
+function endRound(rm,w){const s=rm.snd;if(!rm.started||!s||!s.live)return;s.live=false;clearTimeout(rm.timer);rm.p.forEach(stopUse);s.wins[w]++;
+  bc(rm,{t:"rend",w,wins:s.wins});
+  if(s.wins[w]>=4)endMatch(rm,w);else rm.timer=setTimeout(()=>startRound(rm),5000)}
+function checkAlive(rm){const s=rm.snd;if(!s||!s.live)return;const up=t=>rm.p.some(p=>p.team===t&&p.alive);
+  if(!up(1-s.atk))endRound(rm,s.atk);else if(!up(s.atk)&&!s.bomb)endRound(rm,1-s.atk)}
+function use(rm,p,on){stopUse(p);const s=rm.snd;if(!on||!s||!s.live||!p.alive)return;
+  const atk=p.team===s.atk,i=[2,3].find(i=>near(p,...SND_SITES[rm.map][i]));
+  if(atk?(s.bomb||i===undefined):!(s.bomb&&near(p,s.bomb.x,s.bomb.z)))return;
+  const x=p.x,z=p.z;p.useAt=[x,z];
+  p.use=setTimeout(()=>{p.use=null;if(!s.live||!p.alive||Math.hypot(p.x-x,p.z-z)>1)return;
+    if(!atk)return endRound(rm,p.team);if(s.bomb)return;
+    s.bomb={x:p.x,z:p.z};clearTimeout(rm.timer);rm.timer=setTimeout(()=>endRound(rm,s.atk),35000);bc(rm,{t:"bomb",x:p.x,z:p.z})},atk?4000:6000)}
+const sc=rm=>rm.snd?rm.snd.wins:rm.tdm?[score(rm,0),score(rm,1)]:null;
 const roster=rm=>({t:"lobby",code:rm.code,host:rm.host,started:rm.started,tdm:rm.tdm,players:list(rm)});
 const WIN=15;
 function award(p,ev){ // credit an account-holder's coins after an online kill or win
@@ -274,14 +301,16 @@ const fresh=p=>Object.assign(p,{taken:0,from:new Set()});
 function endMatch(rm,w){   // w = winning player, or winning team number in team mode; null = draw
   clearTimeout(rm.timer);rm.started=false;
   for(const p of rm.p){const won=w!=null&&(rm.tdm?p.team===w:p===w);if(won)award(p,"win");
-    send(p.ws,{t:"end",w:won?p.id:0,title:w==null?"Draw":rm.tdm?(won?"Your team wins":"Your team lost"):null,players:list(rm)})}
+    send(p.ws,{t:"end",w:won?p.id:0,sc:sc(rm),title:w==null?"Draw":rm.tdm?(won?"Your team wins":"Your team lost"):null,players:list(rm)})}
   bc(rm,roster(rm))}
 const score=(rm,t)=>rm.p.filter(p=>p.team===t).reduce((a,p)=>a+p.k,rm.ts[t]);
-const startMsg=rm=>({t:"start",players:list(rm),map:rm.map,tdm:rm.tdm,surv:rm.surv,seed:rm.end%1000000007,left:(rm.end-Date.now())/1000});
+const startMsg=rm=>({t:"start",players:list(rm),map:rm.map,tdm:rm.tdm,sc:sc(rm),surv:rm.surv,zom:rm.zom,seed:rm.end%1000000007,left:(rm.end-Date.now())/1000});
 wss.on("connection",ws=>{
   let me=null,rm=null;
   ws.on("message",raw=>{
     let m;try{m=JSON.parse(raw)}catch(e){return}
+    let open=false;
+    if(m.t==="quick"){if(rm)return;const f=Object.values(rooms).find(x=>x.open&&!x.started&&x.p.length<8);open=!f;m.t=f?"join":"create";if(f)m.code=f.code}
     if(m.t==="create"||m.t==="join"){
       if(rm)return;
       const au=m.tok?userFromToken(m.tok):null;
@@ -289,7 +318,7 @@ wss.on("connection",ws=>{
       let r;
       if(m.t==="create"){
         let c;do{c=Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.random()*24|0]).join("")}while(rooms[c]);
-        r=rooms[c]={code:c,p:[],host:0,started:false};
+        r=rooms[c]={open,code:c,p:[],host:0,started:false};
       }else{
         r=rooms[String(m.code||"").toUpperCase().trim()];
         if(!r)return send(ws,{t:"err",m:"Room not found. Check the code."});
@@ -299,32 +328,35 @@ wss.on("connection",ws=>{
       let nm=String(m.name||"Player").slice(0,12);if(!au&&db.users[keyOf(nm)])nm=nm.slice(0,11)+"*";
       me={ws,id:nid++,name:au?au.name:nm,sk:au?au.eq:(m.sk|0),k:0,d:0,acct:au?keyOf(au.name):null,lastAward:0,w:0,budget:1.5,at:Date.now(),safe:0,hits:new Set()};fresh(me);
       if(me.acct)live[me.acct]=me;
+      me.pick=rm.p.filter(p=>p.pick===0).length<=rm.p.filter(p=>p.pick===1).length?0:1;
       rm.p.push(me);if(!rm.host)rm.host=me.id;
       if(rm.started){const n=t=>rm.p.filter(p=>p!==me&&p.team===t).length;me.team=rm.surv||n(0)<=n(1)?0:1;const old=me.acct&&rm.past[me.acct];if(old){Object.assign(me,old);delete rm.past[me.acct];if(rm.tdm)rm.ts[me.team]-=me.k}}
       send(ws,{t:"joined",id:me.id,code:rm.code});bc(rm,roster(rm));if(rm.started)send(ws,startMsg(rm));return;
     }
     if(!rm)return;
+    if(m.t==="team"){if(!rm.started){me.pick=m.team===1?1:0;bc(rm,roster(rm))}return}
     if(m.t==="start"&&me.id===rm.host&&!rm.started&&rm.p.length>1){
-      rm.started=true;rm.surv=!!m.surv;rm.tdm=!rm.surv&&!!m.tdm;rm.map=Math.max(0,Math.min(2,m.map|0));rm.ts=[0,0];rm.past={};rm.end=Date.now()+LIMIT;
-      rm.p.forEach((p,i)=>{p.k=0;p.d=0;p.team=rm.surv?0:i%2;p.safe=0;fresh(p)});clearTimeout(rm.timer);bc(rm,startMsg(rm));
-    }else if(m.t==="s"){bc(rm,{t:"s",id:me.id,x:m.x,z:m.z,yaw:m.yaw,y:m.y,d:m.d},me.id)}
-    else if(m.t==="f"){const w=[0,1,2,3].includes(m.w)?m.w:0,now=Date.now();
+      rm.started=true;rm.surv=!!m.surv;rm.zom=rm.surv&&!!m.zom;rm.snd=!rm.surv&&m.snd?{n:0,wins:[0,0]}:null;rm.tdm=!rm.surv&&!!(m.tdm||m.snd);rm.map=Math.max(0,Math.min(4,m.map|0));rm.ts=[0,0];rm.past={};rm.end=Date.now()+LIMIT;
+      rm.p.forEach((p,i)=>{p.k=0;p.d=0;p.team=rm.surv?0:rm.p.every(q=>q.pick===rm.p[0].pick)?i%2:p.pick;p.safe=0;fresh(p)});clearTimeout(rm.timer);bc(rm,startMsg(rm));if(rm.snd)startRound(rm);
+    }else if(m.t==="use"){if(rm.started)use(rm,me,!!m.on)}
+    else if(m.t==="s"){me.x=+m.x;me.z=+m.z;bc(rm,{t:"s",id:me.id,x:m.x,z:m.z,yaw:m.yaw,y:m.y,d:m.d},me.id)}
+    else if(m.t==="f"){if(rm.started&&rm.snd&&!me.alive)return;const w=[0,1,2,3].includes(m.w)?m.w:0,now=Date.now();
       me.budget=Math.min(1.5,me.budget+(now-me.at)/1000);me.at=now;if(me.budget<RATE[w]*.8)return;   // firing faster than the gun allows
       me.budget-=RATE[w]*.8;me.w=w;me.shot=now;me.safe=0;me.hits.clear();bc(rm,{t:"f",o:m.o,e:m.e,w},me.id)}
     else if(rm.started&&rm.surv&&me.id===rm.host&&m.t==="w"){bc(rm,{t:"w",b:m.b,v:m.v},me.id)}
-    else if(rm.started&&rm.surv&&me.id===rm.host&&m.t==="bs"){bc(rm,{t:"bs",i:m.i|0,to:m.to,dmg:Math.max(0,Math.min(+m.dmg||0,20)),o:m.o,e:m.e},me.id)}
+    else if(rm.started&&rm.surv&&me.id===rm.host&&m.t==="bs"){bc(rm,{t:"bs",i:m.i|0,to:m.to,dmg:Math.max(0,Math.min(+m.dmg||0,40)),o:m.o,e:m.e},me.id)}
     else if(rm.started&&rm.surv&&m.t==="bh"){const h=rm.p.find(p=>p.id===rm.host);if(h&&h!==me&&Date.now()-me.shot<500)send(h.ws,{t:"bh",from:me.id,i:m.i|0,dmg:Math.max(0,Math.min(+m.dmg||0,MAXD[me.w]))})}
     else if(rm.started&&rm.surv&&me.id===rm.host&&m.t==="bk"){const p=rm.p.find(q=>q.id===m.by);if(p){p.k++;award(p,"kill");bc(rm,{t:"k",by:p.id,v:0,players:list(rm)})}}
     else if(rm.started&&rm.surv&&me.id===rm.host&&m.t==="over"){rm.started=false;bc(rm,{t:"end",w:0,title:"Overrun at wave "+(m.n|0),players:list(rm)});bc(rm,roster(rm))}
     else if(m.t==="hit"&&rm.started&&!rm.surv){
       const tg=rm.p.find(p=>p.id===m.to);
-      const now=Date.now();if(!tg||tg===me||now-me.shot>500||me.hits.has(tg.id)||now<tg.safe||(rm.tdm&&tg.team===me.team))return;
+      const now=Date.now();if(!tg||tg===me||(rm.snd&&(!rm.snd.live||!me.alive||!tg.alive))||now-me.shot>500||me.hits.has(tg.id)||now<tg.safe||(rm.tdm&&tg.team===me.team))return;
       const dmg=Math.max(0,Math.min(+m.dmg||0,MAXD[me.w]));me.hits.add(tg.id);tg.taken+=dmg;tg.from.add(me.id);send(tg.ws,{t:"hit",from:me.id,dmg});
     }else if(m.t==="kill"&&rm.started){
-      if(Date.now()<me.safe)return;
-      const kl=me.taken>=99&&me.from.has(m.by)?rm.p.find(p=>p.id===m.by):null;me.d++;me.safe=Date.now()+4500;fresh(me);if(kl){kl.k++;award(kl,"kill")}
-      bc(rm,{t:"k",by:m.by,v:me.id,players:list(rm)});
-      if(kl&&(rm.tdm?score(rm,kl.team)>=25:kl.k>=WIN))endMatch(rm,rm.tdm?kl.team:kl);
+      if(Date.now()<me.safe||(rm.snd&&(!rm.snd.live||!me.alive)))return;if(rm.snd){me.alive=false;stopUse(me)}
+      const kl=me.taken>=99&&me.from.has(m.by)?rm.p.find(p=>p.id===m.by):null;me.d++;if(me.acct&&db.users[me.acct]){db.users[me.acct].deaths=(db.users[me.acct].deaths||0)+1;save()}if(kl&&kl.acct&&db.users[kl.acct])db.users[kl.acct].okills=(db.users[kl.acct].okills||0)+1;me.safe=Date.now()+4500;fresh(me);if(kl){kl.k++;award(kl,"kill")}
+      bc(rm,{t:"k",by:m.by,v:me.id,players:list(rm),sc:sc(rm)});
+      if(rm.snd)checkAlive(rm);else if(kl&&(rm.tdm?score(rm,kl.team)>=TDM_WIN:kl.k>=FFA_WIN))endMatch(rm,rm.tdm?kl.team:kl);
     }
   });
   ws.on("close",()=>{
@@ -334,7 +366,7 @@ wss.on("connection",ws=>{
     if(rm.started){if(me.acct)rm.past[me.acct]={k:me.k,d:me.d,team:me.team};if(rm.tdm)rm.ts[me.team]+=me.k}
     if(!rm.p.length){clearTimeout(rm.timer);delete rooms[rm.code];return}
     if(rm.host===me.id)rm.host=rm.p[0].id;
-    bc(rm,{t:"left",id:me.id});bc(rm,roster(rm));
+    stopUse(me);bc(rm,{t:"left",id:me.id});bc(rm,roster(rm));if(rm.started)checkAlive(rm);
   });
 });
 ready.then(()=>srv.listen(process.env.PORT||3000,()=>console.log("Arena Strike running on port "+(process.env.PORT||3000))));
