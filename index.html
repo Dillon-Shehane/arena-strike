@@ -1057,7 +1057,7 @@ let PV=null;
 function inspect(s){ // drag-to-rotate 3D preview of the current gun wearing a skin
  if(!PV){const box=elt("div",{style:"position:fixed;inset:0;z-index:99;background:rgba(8,12,18,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px"}),name=elt("b",{style:"color:#fff"}),r=new THREE.WebGLRenderer({antialias:true,alpha:true}),close=elt("button",{className:"btn",textContent:"Close"}),sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,2,.01,20),piv=new THREE.Group(),d=new THREE.DirectionalLight(0xffffff,1.2);
   r.outputEncoding=THREE.sRGBEncoding;d.position.set(2,3,4);sc.add(new THREE.HemisphereLight(0xffffff,0x334455,.9),d,piv);box.append(name,r.domElement,close);r.domElement.style.touchAction="none";
-  r.domElement.onpointermove=e=>{if(e.buttons){piv.rotation.y+=e.movementX*.012;piv.rotation.x+=e.movementY*.008}};r.domElement.onpointerdown=e=>r.domElement.setPointerCapture(e.pointerId);
+  let lx=0,ly=0;r.domElement.onpointermove=e=>{if(e.buttons){piv.rotation.y+=(e.clientX-lx)*.012;piv.rotation.x+=(e.clientY-ly)*.008;lx=e.clientX;ly=e.clientY}};r.domElement.onpointerdown=e=>{lx=e.clientX;ly=e.clientY;r.domElement.setPointerCapture(e.pointerId)};
   close.onclick=()=>{box.remove();PV.on=false};PV={box,name,r,sc,cam,piv}}
  const g=mkGun(P.w),n=GFX.length,skm=(g.userData.skm||[]).map(o=>o.m);
  if(s.id)g.traverse(o=>{if(o.material&&!Array.isArray(o.material)&&(o.material===accMat||skm.includes(o.material))){const m=o.material.clone();paint(m,s,skm.includes(o.material)?1:0);o.material=m}});
@@ -1133,7 +1133,6 @@ function progressScreen(){
  h("Level rewards");[[10,"Neon mint"],[30,"Gilded Oath"],[75,"Dragonscale"]].forEach(([l,n])=>line("Level "+l+": "+n+" skin"+(L>=l?" (unlocked)":"")));
  h("Statistics");const k=u.wk,total=k.reduce((a,b)=>a+b,0);
  line("Rewarded eliminations: "+total);line("Online eliminations: "+u.okills);line("Online deaths: "+u.deaths);line("Online K/D: "+(u.okills/Math.max(1,u.deaths)).toFixed(2));line("Wins: "+u.wins);line("Favorite weapon: "+(total?["AR-9","VK-7 SMG","M12 Shotgun","DMR-X Sniper"][k.indexOf(Math.max(...k))]:"none yet"))}
-{const b=elt("button",{className:$("b-shop").className,textContent:"Progress",onclick:progressScreen});$("b-shop").after(b)}
 function friendsScreen(){
  const box=elt("div",{style:"position:fixed;inset:0;z-index:99;overflow:auto;background:#0d131b;color:#e8eef5;padding:16px max(16px,env(safe-area-inset-left))"}),col=elt("div",{style:"max-width:520px;margin:auto"}),input=elt("input",{placeholder:"Username",maxLength:12}),msg=elt("p"),list=elt("div"),
  btn=(t,f)=>elt("button",{className:"btn",textContent:t,onclick:f});
@@ -1144,8 +1143,6 @@ function friendsScreen(){
  box.append(col);col.append(btn("Close",()=>{clearInterval(timer);box.remove()}));document.body.append(box);
  if(!ACC){col.append(elt("p",{textContent:"Log in to add friends."}));return}
  col.append(input,btn("Send request",()=>call("add",input.value.trim())),msg,list);input.onkeydown=e=>e.stopPropagation();call("list");timer=setInterval(()=>call("list"),15000)}
-{const b=elt("button",{className:$("b-shop").className,textContent:"Friends",onclick:friendsScreen});$("b-shop").after(b)}
-setInterval(()=>{if(ACC&&!document.hidden)api("/api/friends",{action:"list"}).catch(()=>{})},60000);
 function soloEv(ev){if(!ACC)return;const w=P.w,surv=!!S.surv;soloQ=soloQ.then(()=>api("/api/solo",{ev,w,surv})).then(r=>applyUser(r.user)).catch(()=>{})}
 const reward=ev=>{if(!ACC){earn(ev==="win"?50:10);return}if(S.mode==="solo")soloEv(ev)};
 
@@ -1436,4 +1433,7 @@ function loop(){requestAnimationFrame(loop);const n=performance.now();let dt=Mat
  for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.t-=dt;p.m.position.y+=p.vy*dt;p.m.scale.setScalar(p.sz*(.5+(1-p.t/p.l)*1.2));p.m.material.opacity=Math.max(0,.6*p.t/p.l);if(p.t<=0){scene.remove(p.m);p.m.material.dispose();puffs.splice(i,1)}}
  R.render(scene,cam)}
 setGun(0);applySkin();applyQuality();applyWeather();hud();refreshAcctUI();refreshCatalog().catch(()=>{});restoreSession();loadModels();loop();
+{const b=elt("button",{className:$("b-shop").className,textContent:"Progress",onclick:progressScreen});$("b-shop").after(b)}
+{const b=elt("button",{className:$("b-shop").className,textContent:"Friends",onclick:friendsScreen});$("b-shop").after(b)}
+setInterval(()=>{if(ACC&&!document.hidden)api("/api/friends",{action:"list"}).catch(()=>{})},60000);
 </script></body></html>
