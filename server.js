@@ -277,7 +277,7 @@ function endMatch(rm,w){   // w = winning player, or winning team number in team
     send(p.ws,{t:"end",w:won?p.id:0,title:w==null?"Draw":rm.tdm?(won?"Your team wins":"Your team lost"):null,players:list(rm)})}
   bc(rm,roster(rm))}
 const score=(rm,t)=>rm.p.filter(p=>p.team===t).reduce((a,p)=>a+p.k,rm.ts[t]);
-const startMsg=rm=>({t:"start",players:list(rm),map:rm.map,tdm:rm.tdm,surv:rm.surv,left:(rm.end-Date.now())/1000});
+const startMsg=rm=>({t:"start",players:list(rm),map:rm.map,tdm:rm.tdm,surv:rm.surv,seed:rm.end%1000000007,left:(rm.end-Date.now())/1000});
 wss.on("connection",ws=>{
   let me=null,rm=null;
   ws.on("message",raw=>{
